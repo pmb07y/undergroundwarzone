@@ -1,0 +1,73 @@
+# Underground Warzone
+
+Juego de Roblox (RP / Survival / Progression) sobre la escena musical underground. Todo el código **y todo
+el mapa** viven en este repo (Rojo + Luau strict). El mapa lo genera `MapBuilder` por código.
+
+## Instalación
+
+1. Instala [rokit](https://github.com/rojo-rbx/rokit) y, en la raíz del repo:
+   ```sh
+   rokit install      # rojo, wally, selene, stylua, luau-lsp, lune (versiones en rokit.toml)
+   wally install      # paquetes (si los hay)
+   ```
+2. Instala el plugin de Rojo en Roblox Studio (`rojo plugin install`).
+
+## Comandos de verificación
+
+```sh
+stylua --check src tests
+selene src tests
+rojo sourcemap default.project.json --output sourcemap.json
+curl -sSfL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau
+luau-lsp analyze --definitions=@roblox=globalTypes.d.luau --sourcemap=sourcemap.json --base-luaurc=.luaurc src
+lune run tests/run
+rojo build default.project.json --output build.rbxlx
+```
+
+## Cómo prueba el Tester un PR
+
+- **Opción A (recomendada):** en el PR, abre la ejecución de la CI → *Artifacts* → descarga `build-rbxlx`,
+  descomprime y abre `build.rbxlx` en Studio. Pulsa Play.
+- **Opción B:** `git checkout <rama-del-PR>`, `rokit install`, `rojo serve` y en Studio conecta con el plugin
+  de Rojo sobre un place vacío. Pulsa Play.
+
+Después sigue la checklist de `docs/QA.md` (sección 1).
+
+## Cómo usar `docs/QA.md`
+
+`docs/QA.md` es el canal entre el Tester y Claude Code:
+
+1. El Tester escribe sus peticiones en la **sección 2** (desde la web de GitHub, en `main`), un punto por
+   línea: `QA-NNN · [Bug|Mapa|Balance|UI|Diseño] · descripción`. Si no pone ID, Claude Code se lo asigna.
+2. Claude Code responde en la **sección 3** (Hecho / En curso / Necesito más info / No se hará) y nunca
+   borra el texto del Tester.
+3. Las peticiones que cambian las reglas del juego (reseteo, zonas seguras, endgame, rangos) llevan la etiqueta `Diseño`.
+4. Para una ronda de correcciones sobre el PR abierto: `Revisa docs/QA.md y corrige en la rama actual.`
+
+## Vista previa del mapa en modo edición
+
+En Studio (sin pulsar Play), con el proyecto sincronizado por Rojo o abierto desde `build.rbxlx`, en la
+barra de comandos (*View → Command Bar*):
+
+```lua
+require(game.ServerScriptService.Server.MapBuilder.MapBuilder).preview() -- genera el mapa
+require(game.ServerScriptService.Server.MapBuilder.MapBuilder).clear()   -- lo borra
+```
+
+No hace falta guardar la vista previa: al pulsar Play, `build()` regenera lo que tenga `Generated = true`.
+
+## Sustituir un edificio por un modelo hecho a mano
+
+1. Crea el modelo en Studio y colócalo en su ruta esperada con el mismo nombre (ver `docs/MAP_CONTRACT.md`).
+2. Ponle el atributo `ManualModel = true`.
+3. Cumple el contrato de esa pieza (tags, atributos e hijos obligatorios). Si falta algo, `build()` avisa.
+4. Opcional: desactiva su generación en `MapLayoutConfig.ManualOverrides`.
+
+Recuerda la regla de oro: el juego final vive en el repo. Pide estos cambios en `docs/QA.md`.
+
+## Documentación
+
+- `docs/ARCHITECTURE.md` — estructura, arranque, red y framework de minijuegos.
+- `docs/MAP_CONTRACT.md` — qué genera el mapa y qué esperan los servicios.
+- `docs/DECISIONS.md` — decisiones tomadas.
+- `docs/QA.md` — pruebas y peticiones del Tester.
