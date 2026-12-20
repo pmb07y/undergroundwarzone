@@ -87,6 +87,7 @@ local function run(params: Params)
 	running = true
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "FriesMinigame"
+	screen.DisplayOrder = UiConfig.MinigameDisplayOrder
 	screen.ResetOnSpawn = false
 	screen.IgnoreGuiInset = true
 	gui = screen

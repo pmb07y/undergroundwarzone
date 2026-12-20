@@ -19,6 +19,7 @@ require("./Jobs.spec")
 require("./Shop.spec")
 require("./Combat.spec")
 require("./Mixing.spec")
+require("./Ui.spec")
 
 local failed = TestUtil.run()
 process.exit(if failed > 0 then 1 else 0)

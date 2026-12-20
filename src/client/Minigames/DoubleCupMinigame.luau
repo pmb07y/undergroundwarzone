@@ -99,6 +99,7 @@ local function run(params: DoubleCupLogic.Params)
 
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "DoubleCupMinigame"
+	screen.DisplayOrder = UiConfig.MinigameDisplayOrder
 	screen.ResetOnSpawn = false
 	gui = screen
 	local panel = Instance.new("Frame")

@@ -1,7 +1,33 @@
-# QA — Fase actual: 7 (Mezcla en el estudio)
+# QA — Fase actual: 8 (Interfaz)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 8 — Interfaz
+Probar en PC y con el emulador de móvil de Studio (Test → Device). Si hay mando, también con él.
+- [ ] **HUD arriba a la izquierda:**
+  - Dinero (con puntos de miles), fama, «Rango N · nombre» y barra hacia el siguiente rango (con «faltan N GPU» si hace falta) y «Pasivos: +X/min».
+  - Al trabajar o comprar, los números cambian al momento.
+- [ ] **Temporizadores:** tras una bebida aparece «Fama de mezcla ×1.50 · m:ss», que cuenta hacia atrás. Tras una mezcla de calidad ≥ 80 aparece «Bonus pasivo +15 % · m:ss».
+- [ ] **Indicador de zona arriba en el centro:**
+  - Verde «ZONA SEGURA» en el estudio o en un trabajo; rojo «CALLE · PvP» en la calle y en la plaza.
+  - Con rango 4, en la calle aparece debajo el aviso rojo «si mueres aquí lo pierdes todo».
+- [ ] **Notificaciones:** salen como tarjetas arriba a la derecha con título y color según el tipo, y desaparecen solas. Nunca hay más de 4 a la vez.
+- [ ] **Menú abajo en el centro:**
+  - «Estudio» (o tecla B) abre el panel con rango, GPUs (las que no se usan, en gris), ingresos, mantenimiento, neto y estado del endgame.
+  - «Mapa» (o tecla M; con mando, cruceta arriba) oculta o muestra el minimapa. Con mando, el botón X sigue usando los prompts sin tocar el mapa.
+- [ ] **Minimapa abajo a la derecha:** se ven los 4 trabajos con su nombre, la tienda, «Tu estudio» y tu punto blanco, que se mueve contigo. El norte queda arriba.
+- [ ] **Panel de trabajo:**
+  - Al fichar aparece abajo a la derecha con la tarea, «Tareas pagadas» y la barra «Ganado esta hora: X / tope», que suben con cada pago.
+  - «Fichar salida» lo cierra.
+- [ ] **Tienda:**
+  - En un mostrador se abre con pestañas Ropa / Tecnología / Bebidas.
+  - En la pestaña de otro mostrador, los botones dicen «Ve al mostrador»; al acercarte a ese mostrador se activan solos.
+  - Alejarse de la tienda la cierra.
+- [ ] **Reseteo:** con rango 4, morir en la calle muestra la pantalla «RESETEO TOTAL» con la explicación y el botón «Entendido».
+- [ ] **Móvil (emulador):** los botones son más grandes y se pueden pulsar. El minimapa empieza oculto («Mapa» lo muestra) y no tapa el botón de saltar. Nada se sale de la pantalla en horizontal. Las palanquillas de la mezcla se arrastran con el dedo.
+- [ ] **Minijuegos:** durante un minijuego (papas, bebida, mezcla), su panel queda por encima del HUD, del minimapa y del panel de trabajo.
+- [ ] Sin errores rojos en Output.
+
 ### Fase 7 — Mezcla (EQ) en el estudio
 - [ ] En tu estudio, junto a la mesa de mezclas, aparece «Mezclar». Al pulsarlo se abre el panel con 5 palanquillas (Sub, Bass, Mid, High-Mid, Air), la barra de calidad y «Terminar mezcla».
 - [ ] La mesa del estudio de otro jugador no deja mezclar (sale un aviso). Lejos de tu mesa: «Acércate más».

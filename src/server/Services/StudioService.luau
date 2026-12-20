@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GpusConfig = require(Shared.Config.Gpus)
+local PlayerAttributes = require(Shared.Config.PlayerAttributes)
 local RanksConfig = require(Shared.Config.Ranks)
 local Texts = require(Shared.Config.Texts)
 local GpuPlacement = require(Shared.Economy.GpuPlacement)
@@ -52,7 +53,7 @@ function StudioService.render(player: Player)
 	end
 	local folder = Instance.new("Folder")
 	folder.Name = VISUALS
-	local paused = player:GetAttribute("GpusPaused") == true
+	local paused = player:GetAttribute(PlayerAttributes.GpusPaused) == true
 	local rankSlots = (RanksConfig.List[data.rank] or RanksConfig.List[1]).gpuSlots
 	for _, entry in data.gpus do
 		local slot = slots:FindFirstChild(`Slot_{entry.slot}`)

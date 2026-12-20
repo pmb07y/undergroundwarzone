@@ -3,10 +3,16 @@
 
 local Client = script.Parent
 local DataController = require(Client.Controllers.DataController)
+local HudController = require(Client.Controllers.HudController)
 local JobController = require(Client.Controllers.JobController)
+local JobPanelController = require(Client.Controllers.JobPanelController)
+local MapController = require(Client.Controllers.MapController)
+local MenuController = require(Client.Controllers.MenuController)
 local MinigameController = require(Client.Controllers.MinigameController)
 local NotificationController = require(Client.Controllers.NotificationController)
+local ResetScreenController = require(Client.Controllers.ResetScreenController)
 local ShopController = require(Client.Controllers.ShopController)
+local StudioPanelController = require(Client.Controllers.StudioPanelController)
 
 type Controller = {
 	init: () -> (),
@@ -16,8 +22,14 @@ type Controller = {
 local CONTROLLERS: { { name: string, controller: Controller } } = {
 	{ name = "DataController", controller = DataController },
 	{ name = "NotificationController", controller = NotificationController },
+	{ name = "HudController", controller = HudController },
 	{ name = "JobController", controller = JobController },
+	{ name = "JobPanelController", controller = JobPanelController },
 	{ name = "ShopController", controller = ShopController },
+	{ name = "StudioPanelController", controller = StudioPanelController },
+	{ name = "MapController", controller = MapController },
+	{ name = "MenuController", controller = MenuController },
+	{ name = "ResetScreenController", controller = ResetScreenController },
 	{ name = "MinigameController", controller = MinigameController },
 }
 
