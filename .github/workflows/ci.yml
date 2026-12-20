@@ -18,10 +18,10 @@ jobs:
         run: wally install
 
       - name: Formato (stylua)
-        run: stylua --check src tests
+        run: stylua --check src tests tools
 
       - name: Lint (selene)
-        run: selene src tests
+        run: selene src tests tools
 
       - name: Typecheck (rojo sourcemap + luau-lsp)
         run: |
@@ -31,6 +31,11 @@ jobs:
 
       - name: Tests (lune)
         run: lune run tests/run
+
+      - name: Balance (lune)
+        run: |
+          lune run tools/balance
+          git diff --exit-code docs/BALANCE.md || (echo "docs/BALANCE.md desactualizado: ejecuta lune run tools/balance" && exit 1)
 
       - name: Build (rojo)
         run: rojo build default.project.json --output build.rbxlx
