@@ -13,6 +13,7 @@ require("./TableUtil.spec")
 require("./PlayerDataSchema.spec")
 require("./Migrations.spec")
 require("./SessionLock.spec")
+require("./Economy.spec")
 
 local failed = TestUtil.run()
 process.exit(if failed > 0 then 1 else 0)

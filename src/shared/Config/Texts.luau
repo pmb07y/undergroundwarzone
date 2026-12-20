@@ -17,6 +17,9 @@ local Texts = {
 			HouseCleaning = "LIMPIEZA DE CASAS",
 		} :: { [string]: string },
 	},
+	Ranks = {
+		RankUp = "¡Subes a rango %d: %s!",
+	},
 	-- Mensajes de expulsión del sistema de datos: explican qué pasa y qué hacer.
 	Data = {
 		Locked = "Tus datos siguen abiertos en otro servidor. Espera un momento y vuelve a entrar.",

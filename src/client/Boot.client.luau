@@ -4,6 +4,7 @@
 local Client = script.Parent
 local DataController = require(Client.Controllers.DataController)
 local MinigameController = require(Client.Controllers.MinigameController)
+local NotificationController = require(Client.Controllers.NotificationController)
 
 type Controller = {
 	init: () -> (),
@@ -12,6 +13,7 @@ type Controller = {
 
 local CONTROLLERS: { { name: string, controller: Controller } } = {
 	{ name = "DataController", controller = DataController },
+	{ name = "NotificationController", controller = NotificationController },
 	{ name = "MinigameController", controller = MinigameController },
 }
 

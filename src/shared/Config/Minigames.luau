@@ -14,6 +14,16 @@ local Minigames = {
 		-- Frecuencia (s) con la que se revisan las sesiones caducadas.
 		SweepInterval = 5,
 	},
+	-- Mezcla con EQ en el estudio (Fase 7). La fama de aquí la usa también la simulación de balance.
+	Mixing = {
+		-- Fama = BaseFame × quality / 100 (× buff de bebida si está activo).
+		BaseFame = 60,
+		-- Segundos entre mezclas.
+		Cooldown = 180,
+		-- Estimaciones para la simulación de balance.
+		EstimatedDurationSeconds = 60,
+		EstimatedQuality = 80,
+	},
 }
 
 return Minigames
