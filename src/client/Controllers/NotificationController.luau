@@ -17,6 +17,21 @@ NotificationController.received = Signal.new() :: Signal.Signal<Notifications.Pa
 -- Si la UI propia está activa, no se usa la notificación nativa.
 NotificationController.useNative = true
 
+-- Aviso generado en el propio cliente (p. ej. un minijuego rechazado).
+function NotificationController.show(kind: Notifications.Kind, text: string)
+	local notification: Notifications.Payload = { kind = kind, text = text }
+	NotificationController.received.fire(notification)
+	if NotificationController.useNative then
+		pcall(function()
+			StarterGui:SetCore("SendNotification", {
+				Title = Texts.Notifications.Titles[kind] or Texts.Notifications.Titles.Info,
+				Text = text,
+				Duration = UiConfig.NotificationSeconds,
+			})
+		end)
+	end
+end
+
 function NotificationController.init() end
 
 function NotificationController.start()
@@ -25,16 +40,7 @@ function NotificationController.start()
 		if not notification then
 			return
 		end
-		NotificationController.received.fire(notification)
-		if NotificationController.useNative then
-			pcall(function()
-				StarterGui:SetCore("SendNotification", {
-					Title = Texts.Notifications.Titles[notification.kind] or Texts.Notifications.Titles.Info,
-					Text = notification.text,
-					Duration = UiConfig.NotificationSeconds,
-				})
-			end)
-		end
+		NotificationController.show(notification.kind, notification.text)
 	end)
 end
 

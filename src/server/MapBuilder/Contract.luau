@@ -114,6 +114,94 @@ local function checkPlots(root: Instance, kept: { Parts.KeptPiece }, errors: { s
 	end
 end
 
+local function insideZone(part: Instance, zone: BasePart): boolean
+	if not part:IsA("BasePart") then
+		return false
+	end
+	local localPos = zone.CFrame:PointToObjectSpace(part.Position)
+	local half = zone.Size / 2
+	return math.abs(localPos.X) <= half.X and math.abs(localPos.Y) <= half.Y and math.abs(localPos.Z) <= half.Z
+end
+
+local function insideAny(part: Instance, zones: { BasePart }?): boolean
+	for _, zone in zones or {} do
+		if insideZone(part, zone) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Trabajos: al menos una JobZone por JobId; JobClockIn, FriesStation, puntos de obra, parches y manchas
+-- dentro de una JobZone de su trabajo; distancias y mínimos del contrato. En modelos manuales, warn.
+local function checkJobs(root: Instance, kept: { Parts.KeptPiece }, errors: { string })
+	local function report(instance: Instance?, message: string)
+		for _, piece in kept do
+			if instance and (instance == piece.instance or instance:IsDescendantOf(piece.instance)) then
+				warn(`[MapBuilder] modelo manual: {message}`)
+				return
+			end
+		end
+		table.insert(errors, message)
+	end
+	local zones: { [string]: { BasePart } } = {}
+	for _, zone in taggedUnder(root, "JobZone") do
+		local jobId = zone:GetAttribute("JobId")
+		if zone:IsA("BasePart") and type(jobId) == "string" then
+			zones[jobId] = zones[jobId] or {}
+			table.insert(zones[jobId], zone)
+		end
+	end
+	for _, jobId in Config.Contract.JobIds do
+		if not zones[jobId] then
+			table.insert(errors, `falta la JobZone de {jobId}`)
+		end
+	end
+	for _, tag in { "JobClockIn", "FriesStation", "MaterialPickup", "MaterialDropoff", "GrassPatch" } do
+		for _, part in taggedUnder(root, tag) do
+			local jobId = part:GetAttribute("JobId")
+			if type(jobId) ~= "string" or not insideAny(part, zones[jobId]) then
+				report(part, `{part:GetFullName()} ({tag}) no está dentro de una JobZone de su JobId`)
+			end
+		end
+	end
+	local minDistance = Config.Contract.MinPickupDropoffDistance
+	for _, pickup in taggedUnder(root, "MaterialPickup") do
+		for _, dropoff in taggedUnder(root, "MaterialDropoff") do
+			if pickup:IsA("BasePart") and dropoff:IsA("BasePart") then
+				local distance = (pickup.Position - dropoff.Position).Magnitude
+				if distance < minDistance then
+					report(
+						pickup,
+						`{pickup.Name} y {dropoff.Name} están a {math.floor(distance)} studs (< {minDistance})`
+					)
+				end
+			end
+		end
+	end
+	local houses = root:FindFirstChild("Houses")
+	for index = 1, Config.Contract.MinHouses do
+		local house = houses and houses:FindFirstChild(`House_{index}`)
+		local spots = house and house:FindFirstChild("DirtSpots")
+		if not house or not spots then
+			report(house, `falta Map.Houses.House_{index} con DirtSpots`)
+			continue
+		end
+		local count = 0
+		for _, spot in spots:GetChildren() do
+			if spot:IsA("BasePart") and string.match(spot.Name, "^Spot_%d+$") then
+				count += 1
+				if not insideAny(spot, zones.HouseCleaning) then
+					report(spot, `{spot:GetFullName()} no está dentro de la JobZone de HouseCleaning`)
+				end
+			end
+		end
+		if count < Config.Contract.MinDirtSpots then
+			report(house, `{house:GetFullName()} tiene {count} manchas (mínimo {Config.Contract.MinDirtSpots})`)
+		end
+	end
+end
+
 function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string }
 	local errors: { string } = {}
 	for _, folderName in Config.Folders do
@@ -134,6 +222,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 	end
 	checkLots(root, errors)
 	checkPlots(root, kept, errors)
+	checkJobs(root, kept, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

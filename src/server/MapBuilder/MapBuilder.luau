@@ -11,6 +11,8 @@ local Config = require(Shared.Config.MapLayoutConfig)
 local RanksConfig = require(Shared.Config.Ranks)
 local Contract = require(script.Parent.Contract)
 local GpuModels = require(script.Parent.GpuModels)
+local JobSiteLayout = require(script.Parent.JobSiteLayout)
+local JobSites = require(script.Parent.JobSites)
 local LayoutMath = require(script.Parent.LayoutMath)
 local Lighting = require(script.Parent.Lighting)
 local Lots = require(script.Parent.Lots)
@@ -32,6 +34,7 @@ local BUILDERS: { { name: string, builder: Builder } } = {
 	{ name = "Streets", builder = Streets },
 	{ name = "Lots", builder = Lots },
 	{ name = "Plots", builder = Plots },
+	{ name = "JobSites", builder = JobSites },
 	{ name = "Lighting", builder = Lighting },
 	{ name = "Signage", builder = Signage },
 }
@@ -58,6 +61,16 @@ function MapBuilder.build(): BuildReport
 	local maxSlots = RanksConfig.List[#RanksConfig.List].gpuSlots
 	for _, message in PlotLayout.validate(Config, maxSlots) do
 		table.insert(layoutErrors, message)
+	end
+	for _, message in JobSiteLayout.validate(Config) do
+		table.insert(layoutErrors, message)
+	end
+	-- Presupuesto estimado antes de construir (ciudad + parcelas + locales); build() cuenta luego las reales.
+	local estimate = LayoutMath.estimateParts(Config)
+		+ Config.Contract.PlotCount * PlotLayout.partsPerPlot(Config)
+		+ JobSiteLayout.partsEstimate(Config)
+	if estimate > Config.PartBudget then
+		table.insert(layoutErrors, `presupuesto de Parts estimado superado: {estimate} > {Config.PartBudget}`)
 	end
 	if #layoutErrors > 0 then
 		fail("MapLayoutConfig no es válido", layoutErrors)
