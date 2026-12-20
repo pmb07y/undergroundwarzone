@@ -8,6 +8,7 @@ local Minigames = require("../src/shared/Config/Minigames")
 local ShopRules = require("../src/shared/Shop/ShopRules")
 local Wardrobe = require("../src/shared/Shop/Wardrobe")
 local DoubleCupLogic = require("../src/shared/Minigames/DoubleCupLogic")
+local BuffLogic = require("../src/shared/Minigames/BuffLogic")
 local ShopLayout = require("../src/server/MapBuilder/ShopLayout")
 local JobSiteLayout = require("../src/server/MapBuilder/JobSiteLayout")
 local LayoutMath = require("../src/server/MapBuilder/LayoutMath")
@@ -37,6 +38,22 @@ TestUtil.describe("ShopRules", function()
 			seen[entry.id] = true
 			truthy(shops[entry.shopId], entry.id)
 		end
+	end)
+
+	test("la tienda y el contrato del mapa usan los mismos ShopIds", function()
+		equal(table.concat(ShopConfig.ShopIds, ","), table.concat(MapConfig.Contract.ShopIds, ","))
+	end)
+
+	test("nombres visibles: GPU, consumible (DisplayName × cantidad) y ropa desde Texts", function()
+		local names = { Headphones = "Cascos", Unknown = "?" }
+		local basic = Gpus.get("Basic")
+		equal(ShopRules.displayName(item("Gpu_Basic"), Gpus, Items, names, "%s ×%d"), basic and basic.displayName)
+		equal(
+			ShopRules.displayName(item("DoubleCup_3"), Gpus, Items, names, "%s ×%d"),
+			`{Items.DoubleCup.DisplayName} ×3`
+		)
+		equal(ShopRules.displayName(item("Headphones"), Gpus, Items, names, "%s ×%d"), "Cascos")
+		equal(ShopRules.displayName(item("Dominus"), Gpus, Items, names, "%s ×%d"), "?")
 	end)
 
 	test("las GPUs toman precio y rango de Config/Gpus", function()
@@ -125,12 +142,12 @@ TestUtil.describe("DoubleCupLogic", function()
 		equal(DoubleCupLogic.spillTime(params), 2.5)
 	end)
 
-	test("el tiempo del cliente solo cuenta dentro de la tolerancia de latencia", function()
-		equal(DoubleCupLogic.heldTime(1.7, 1.9, 0.3), 1.7)
-		equal(DoubleCupLogic.heldTime(1.0, 1.9, 0.3), 1.9)
-		equal(DoubleCupLogic.heldTime(nil, 1.9, 0.3), 1.9)
-		falsy(DoubleCupLogic.plausible(5, 1, Cup.MaxReportLag))
-		truthy(DoubleCupLogic.plausible(0.8, 1, Cup.MaxReportLag))
+	test("el nivel sale del tiempo del servidor; la latencia solo evita derrames injustos", function()
+		local params = { greenStart = 60, greenEnd = 75, speed = 40 }
+		equal(DoubleCupLogic.level(params, 1.75, 0.3), 70)
+		-- 2.6 s × 40 = 104 %, pero 2.3 s × 40 = 92 %: se explica por la latencia → cuenta como 100 %.
+		equal(DoubleCupLogic.level(params, 2.6, 0.3), 100)
+		truthy(DoubleCupLogic.level(params, 3, 0.3) > 100)
 	end)
 
 	test("con la mejor zona y la velocidad máxima sigue siendo posible acertar", function()
@@ -144,6 +161,26 @@ TestUtil.describe("DoubleCupLogic", function()
 			truthy(Cup.Results[grade] and Cup.Results[grade].multiplier > 1, grade)
 		end
 		equal(Cup.Results.Spill, nil)
+	end)
+end)
+
+TestUtil.describe("BuffLogic", function()
+	test("un buff menor no alarga uno mayor (no se encadena ×1,5)", function()
+		local perfect = BuffLogic.merge(nil, 1.5, 600, 0)
+		local after = BuffLogic.merge(perfect, 1.1, 180, 590)
+		equal(after.multiplier, 1.5)
+		equal(after.expiresAt, 600)
+	end)
+
+	test("uno mayor sustituye, uno igual alarga y uno caducado se reemplaza", function()
+		local weak = BuffLogic.merge(nil, 1.1, 180, 0)
+		local better = BuffLogic.merge(weak, 1.5, 600, 10)
+		equal(better.multiplier, 1.5)
+		equal(better.expiresAt, 610)
+		equal(BuffLogic.merge(better, 1.5, 600, 100).expiresAt, 700)
+		local expired = BuffLogic.merge(better, 1.1, 180, 1000)
+		equal(expired.multiplier, 1.1)
+		falsy(BuffLogic.active(expired, 2000))
 	end)
 end)
 

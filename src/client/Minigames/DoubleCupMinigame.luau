@@ -7,6 +7,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Texts = require(Shared.Config.Texts)
@@ -25,7 +26,7 @@ local Events = MinigameRemotes.Events
 local request: ((minigameType: string, action: string, payload: unknown) -> ())? = nil
 local notifier: ((text: string) -> ())? = nil
 local gui: ScreenGui? = nil
-local connection: RBXScriptConnection? = nil
+local connections: { RBXScriptConnection } = {}
 -- ¿Llegó el resultado de la sesión abierta? (si no, Ended cierra al momento)
 local hasResult = false
 
@@ -35,11 +36,10 @@ end
 
 local function close()
 	ContextActionService:UnbindAction(ACTION)
-	local current = connection
-	connection = nil
-	if current then
+	for _, current in connections do
 		current:Disconnect()
 	end
+	table.clear(connections)
 	local screen = gui
 	gui = nil
 	if screen then
@@ -107,7 +107,7 @@ local function run(params: DoubleCupLogic.Params)
 	panel.Size = UDim2.fromScale(Style.panelSize.x, Style.panelSize.y)
 	panel.BackgroundColor3 = rgb(Style.panelColor)
 	panel.Parent = screen
-	label(panel, Texts.DoubleCup.Title, UDim2.fromScale(0, 0), UDim2.fromScale(1, Layout.textHeight))
+	label(panel, Texts.DoubleCup.Title, UDim2.fromScale(0, 0), UDim2.fromScale(1 - Layout.cancel.w, Layout.textHeight))
 	label(panel, Texts.DoubleCup.Hint, UDim2.fromScale(0, Layout.textHeight), UDim2.fromScale(1, Layout.textHeight))
 	-- El vaso ocupa la parte central; 0 % abajo, 100 % arriba.
 	local cup = Instance.new("Frame")
@@ -142,10 +142,31 @@ local function run(params: DoubleCupLogic.Params)
 	hold.Parent = panel
 	-- Ratón y táctil: el botón; teclado y mando: espacio / A.
 	hold.MouseButton1Down:Connect(press)
-	hold.MouseButton1Up:Connect(release)
-	hold.InputEnded:Connect(function(input: InputObject)
-		if input.UserInputType == Enum.UserInputType.Touch then
-			release()
+	-- Soltar el ratón o el dedo en cualquier parte de la pantalla cuenta (no solo sobre el botón).
+	table.insert(
+		connections,
+		UserInputService.InputEnded:Connect(function(input: InputObject)
+			local kind = input.UserInputType
+			if kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+				release()
+			end
+		end)
+	)
+	local cancel = Instance.new("TextButton")
+	cancel.AnchorPoint = Vector2.new(1, 0)
+	cancel.Position = UDim2.fromScale(1, 0)
+	cancel.Size = UDim2.fromScale(Layout.cancel.w, Layout.cancel.h)
+	cancel.BackgroundColor3 = rgb(Style.panelColor)
+	cancel.Font = Enum.Font.GothamBold
+	cancel.TextScaled = true
+	cancel.TextColor3 = rgb(Style.textColor)
+	cancel.Text = Texts.DoubleCup.Cancel
+	cancel.Parent = panel
+	cancel.Activated:Connect(function()
+		-- Antes de servir no se gasta carga; después, cancelar la pierde (el servidor lo decide).
+		local reporter = request
+		if reporter and not released then
+			reporter(TYPE, MinigameRemotes.Actions.Cancel, nil)
 		end
 	end)
 	ContextActionService:BindAction(ACTION, function(_name, state: Enum.UserInputState)
@@ -157,13 +178,14 @@ local function run(params: DoubleCupLogic.Params)
 		return Enum.ContextActionResult.Sink
 	end, false, Enum.KeyCode.Space, Enum.KeyCode.ButtonA)
 
-	connection = RunService.RenderStepped:Connect(function()
+	local stepped = RunService.RenderStepped:Connect(function()
 		local held = if pressedAt and not released then os.clock() - pressedAt else nil
 		if held then
-			local level = math.min(100, DoubleCupLogic.level(params, held))
+			local level = math.min(100, held * params.speed)
 			liquid.Size = UDim2.fromScale(1, level / 100)
 		end
 	end)
+	table.insert(connections, stepped)
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
@@ -174,10 +196,9 @@ local function showResult(payload: unknown)
 	end
 	hasResult = true
 	local grade = (payload :: { [string]: unknown }).grade
-	local pattern = if type(grade) == "string" then Texts.DoubleCup.Results[grade] else nil
-	if pattern then
-		-- Solo el titular: el detalle del buff llega como notificación del servidor.
-		local headline = string.match(pattern, "^[^%.]+[%.!]") or pattern
+	-- Solo el titular: el detalle del buff llega como notificación del servidor.
+	local headline = if type(grade) == "string" then Texts.DoubleCup.Headlines[grade] else nil
+	if headline then
 		label(
 			screen,
 			headline,

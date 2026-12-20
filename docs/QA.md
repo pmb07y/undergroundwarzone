@@ -11,7 +11,7 @@ Barra de comandos del **servidor**: `S` = `game.ServerScriptService.Server.Servi
 - [ ] Si alguna prenda no se ve, anotar su nombre en la sección 2: sus IDs de catálogo son de ejemplo (D-056).
 - [ ] **GPUs**: en TECNOLOGÍA, comprar «GPU Básica» → aparece en el rack del estudio. Comprar otra con rango 1 → «El rack de tu estudio está lleno…» y no se cobra.
 - [ ] **Bebida**: en BEBIDAS, comprar «Bebida Morada ×3» → «Tienes 3». Ir a la barra pública de la plaza o a la mesita del propio estudio → «Servir» → se abre el vaso con una zona verde. Mantener pulsado (espacio, clic o el botón) y soltar dentro de la zona verde → «¡Perfecto! Fama de mezcla ×1.50 durante 10 min»; atributos `Buff_StudioFame = 1.5` y `Buff_StudioFame_EndsAt` en el jugador. La carga baja a 2.
-- [ ] Bebida: mantener pulsado sin soltar → «¡Se ha rebosado!» y se pierde la carga. Usar la mesita del estudio de otro jugador → «Esta barra es de otro estudio». Sin cargas → «No tienes cargas…». Abrir el vaso y no hacer nada 15 s → se cierra sin gastar carga.
+- [ ] Bebida: mantener pulsado sin soltar → «¡Se ha rebosado!» y se pierde la carga. Usar la mesita del estudio de otro jugador → «Esta barra es de otro estudio». Sin cargas → «No tienes cargas…». Abrir el vaso y no hacer nada 15 s (o pulsar «Cancelar» antes de servir) → se cierra sin gastar carga. Soltar el ratón fuera del botón también cuenta como soltar.
 - [ ] Comprar más de 5 cargas → «No puedes llevar más de esto».
 - [ ] Parar el Play: sin errores rojos en Output.
 

@@ -45,6 +45,7 @@ local Ui = {
 			cup = { x = 0.3, y = 0.18, w = 0.4, h = 0.62 },
 			button = { x = 0.15, y = 0.84, w = 0.7, h = 0.12 },
 			result = { x = 0.3, y = 0.4, w = 0.4, h = 0.15 },
+			cancel = { w = 0.3, h = 0.07 },
 		},
 	},
 	-- Minijuego de las papas (FastFood).

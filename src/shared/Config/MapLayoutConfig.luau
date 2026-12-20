@@ -390,9 +390,9 @@ Config.HouseCleaning = {
 -- cartel detrás, y la LeanStation pública (zona de encuentro) en un lateral delantero.
 Config.Shops = {
 	counters = {
-		{ shopId = "Clothes", offset = v2(-20, -6), color = rgb(255, 80, 160) },
-		{ shopId = "Tech", offset = v2(0, -6), color = rgb(80, 200, 255) },
-		{ shopId = "Drinks", offset = v2(20, -6), color = rgb(170, 60, 255) },
+		{ shopId = "Clothes", offset = v2(-20, -3), color = rgb(255, 80, 160) },
+		{ shopId = "Tech", offset = v2(0, -3), color = rgb(80, 200, 255) },
+		{ shopId = "Drinks", offset = v2(20, -3), color = rgb(170, 60, 255) },
 	},
 	counterSize = v3(12, 4, 3),
 	counterColor = rgb(30, 28, 36),
@@ -401,7 +401,9 @@ Config.Shops = {
 	trimHeight = 0.3,
 	trimMaterial = "Neon",
 	-- El cartel de cada mostrador queda detrás, a esta distancia (studs) del mostrador.
-	signGap = 4,
+	-- (Los mostradores van adelantados para que los carteles queden lejos de los carteles PvP del borde
+	-- de la plaza.)
+	signGap = 3,
 	leanStation = { offset = v2(22, 5), size = v3(3, 3.2, 3), color = rgb(60, 20, 90), material = "Glass" },
 }
 

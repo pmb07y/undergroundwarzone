@@ -79,6 +79,16 @@ local Texts = {
 			Drinks = "Bebidas",
 		} :: { [string]: string },
 		Open = "Comprar",
+		-- Nombres visibles de la ropa (por ID de artículo de Config/Shop).
+		Items = {
+			Headphones = "Auriculares de estudio",
+			SparkleFedora = "Fedora brillante",
+			ValkyrieHelm = "Casco de valquiria",
+			Dominus = "Dominus de leyenda",
+			Unknown = "Artículo",
+		} :: { [string]: string },
+		Quantity = "%s ×%d",
+		Separator = " · ",
 		Bought = "Has comprado %s por %d.",
 		Equipped = "Te has puesto %s.",
 		Unequipped = "Te has quitado la prenda.",
@@ -93,6 +103,7 @@ local Texts = {
 			NoPlot = "Necesitas un estudio para colocar GPUs.",
 			RackFull = "El rack de tu estudio está lleno para tu rango.",
 			Failed = "No se pudo completar la compra. No se te ha cobrado.",
+			NotLoaded = "Tus datos aún se están cargando. Prueba en un momento.",
 		} :: { [string]: string },
 		-- UI mínima de la tienda (la Fase 8 le da estilo).
 		Title = "Tienda · %s",
@@ -107,8 +118,6 @@ local Texts = {
 	},
 	DoubleCup = {
 		Serve = "Servir",
-		NoCharges = "No tienes cargas. Cómpralas en el mostrador de Bebidas.",
-		NotYourStation = "Esta barra es de otro estudio.",
 		Title = "Sirve sin pasarte",
 		Hint = "Mantén pulsado (espacio, clic o el botón) y suelta en la zona verde.",
 		Hold = "Mantener",
@@ -118,6 +127,14 @@ local Texts = {
 			Weak = "Flojo. Fama de mezcla ×%.2f durante %d min.",
 			Spill = "¡Se ha rebosado! Has perdido la carga.",
 		} :: { [string]: string },
+		-- Titular grande en la UI del vaso (el detalle del buff llega como notificación).
+		Headlines = {
+			Perfect = "¡Perfecto!",
+			Good = "¡Bien!",
+			Weak = "Flojo...",
+			Spill = "¡Rebosado!",
+		} :: { [string]: string },
+		Cancel = "Cancelar",
 	},
 	Minigames = {
 		-- Motivos por los que el servidor rechaza empezar un minijuego.

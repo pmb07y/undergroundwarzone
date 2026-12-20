@@ -41,6 +41,32 @@ function ShopRules.terms(item: Item, gpus: GpusConfig): (number, number)
 	return item.price, item.minRank
 end
 
+-- Nombre visible: GPUs desde Config/Gpus, consumibles desde Config/Items (DisplayName × cantidad) y
+-- ropa desde `clothingNames` (Texts.Shop.Items). Nunca el ID interno si hay nombre.
+function ShopRules.displayName(
+	item: Item,
+	gpus: GpusConfig,
+	items: ItemsConfig,
+	clothingNames: { [string]: string },
+	quantityFormat: string
+): string
+	if item.kind == "Gpu" then
+		for _, gpu in gpus.Types do
+			if gpu.id == item.gpuType then
+				return gpu.displayName
+			end
+		end
+	elseif item.kind == "Consumable" then
+		local info = item.itemId and items[item.itemId]
+		if info then
+			return string.format(quantityFormat, info.DisplayName, item.quantity or 1)
+		end
+	elseif clothingNames[item.id] then
+		return clothingNames[item.id]
+	end
+	return clothingNames.Unknown or item.id
+end
+
 -- ¿Puede comprarlo? El hueco libre del rack lo comprueba StudioService (necesita la parcela).
 function ShopRules.canBuy(buyer: Buyer, item: Item?, gpus: GpusConfig, items: ItemsConfig): (boolean, BuyError?)
 	if not item then

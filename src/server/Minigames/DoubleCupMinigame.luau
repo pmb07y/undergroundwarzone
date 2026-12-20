@@ -1,8 +1,8 @@
 --!strict
 -- Servir la bebida (Double Cup) en una LeanStation: la pública de la plaza o la del propio estudio.
 -- Se necesita una carga en el inventario; se gasta al empezar a servir (Press). El servidor fija zona
--- verde y velocidad por sesión, mide el tiempo pulsado con su reloj (tolerancia de latencia 0,3 s)
--- y, si se pasa del 100 %, se derrama. El resultado da un buff de fama de mezcla (BuffService).
+-- verde y velocidad por sesión y puntúa con el tiempo pulsado medido con SU reloj (la tolerancia de
+-- latencia de 0,3 s solo evita derrames injustos); si se pasa del 100 %, se derrama. El resultado da un buff de fama de mezcla (BuffService).
 
 local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,7 +13,6 @@ local MinigamesConfig = require(Shared.Config.Minigames)
 local Texts = require(Shared.Config.Texts)
 local DoubleCupLogic = require(Shared.Minigames.DoubleCupLogic)
 local MinigameRemotes = require(Shared.Minigames.MinigameRemotes)
-local Validate = require(Shared.Util.Validate)
 local CharacterUtil = require(script.Parent.Parent.Util.CharacterUtil)
 local BuffService = require(script.Parent.Parent.Services.BuffService)
 local DataService = require(script.Parent.Parent.Services.DataService)
@@ -29,8 +28,9 @@ local LATENCY = MinigamesConfig.Session.LatencyTolerance
 
 type State = {
 	params: DoubleCupLogic.Params,
+	-- Barra en la que se abrió (se valida de nuevo al empezar a servir).
+	station: BasePart,
 	pressAt: number?,
-	pressReported: number?,
 	grade: DoubleCupLogic.Grade?,
 	level: number,
 }
@@ -44,7 +44,8 @@ local function canUseStation(player: Player, station: BasePart): boolean
 	if station:GetAttribute("Public") == true then
 		return true
 	end
-	return station:GetAttribute("PlotIndex") == PlotService.getPlotIndex(player)
+	local plotIndex = station:GetAttribute("PlotIndex")
+	return type(plotIndex) == "number" and plotIndex == PlotService.getPlotIndex(player)
 end
 
 local function charges(player: Player): number
@@ -73,31 +74,40 @@ local function finish(player: Player, session: SessionManager.Session, state: St
 	end
 end
 
-local function reportedTime(payload: unknown, elapsed: number): number?
-	if type(payload) ~= "table" then
-		return nil
-	end
-	local t = (payload :: { [string]: unknown }).t
-	if Validate.isFiniteNumber(t) and DoubleCupLogic.plausible(t :: number, elapsed, Cup.MaxReportLag) then
-		return t :: number
-	end
-	return nil
+local function nearStation(player: Player, station: BasePart): boolean
+	return CharacterUtil.distanceTo(player, station) <= Cup.MaxStationDistance
 end
 
-local function onAction(player: Player, session: SessionManager.Session, action: string, payload: unknown)
+-- Barra más cercana que el jugador puede usar, o el motivo de rechazo.
+local function pickStation(player: Player): (BasePart?, string?)
+	local station = CharacterUtil.nearest(player, stations)
+	if not station or not nearStation(player, station) then
+		return nil, "TooFar"
+	end
+	if not canUseStation(player, station) then
+		return nil, "NotYourStation"
+	end
+	return station, nil
+end
+
+local function onAction(player: Player, session: SessionManager.Session, action: string, _payload: unknown)
 	local state = states[session.id]
 	if not state or state.grade then
 		return
 	end
 	local elapsed = SessionManager.elapsed(session)
 	if action == DoubleCupLogic.Actions.Press and not state.pressAt then
+		-- Sigue vivo y junto a la barra en la que abrió el minijuego.
+		if not nearStation(player, state.station) then
+			SessionManager.endSession(player, "Cancelled")
+			return
+		end
 		if not consumeCharge(player) then
-			NotifyService.send(player, "Warning", Texts.DoubleCup.NoCharges)
+			NotifyService.send(player, "Warning", Texts.Minigames.Rejected.NoCharges)
 			SessionManager.endSession(player, "Cancelled")
 			return
 		end
 		state.pressAt = elapsed
-		state.pressReported = reportedTime(payload, elapsed)
 		-- Si no suelta antes de llenar el vaso (más la latencia), se derrama.
 		task.delay(DoubleCupLogic.spillTime(state.params) + LATENCY, function()
 			if states[session.id] == state and not state.grade then
@@ -107,11 +117,7 @@ local function onAction(player: Player, session: SessionManager.Session, action:
 		end)
 	elseif action == DoubleCupLogic.Actions.Release and state.pressAt then
 		local serverHeld = elapsed - (state.pressAt :: number)
-		local released = reportedTime(payload, elapsed)
-		local pressed = state.pressReported
-		local clientHeld = if released and pressed then released - pressed else nil
-		local held = DoubleCupLogic.heldTime(clientHeld, serverHeld, LATENCY)
-		state.level = DoubleCupLogic.level(state.params, held)
+		state.level = DoubleCupLogic.level(state.params, serverHeld, LATENCY)
 		finish(player, session, state, DoubleCupLogic.grade(state.params, state.level, Cup))
 	end
 end
@@ -143,20 +149,16 @@ function DoubleCupMinigame.init()
 			if charges(player) < 1 then
 				return false, "NoCharges"
 			end
-			local station = CharacterUtil.nearest(player, stations)
-			if not station or CharacterUtil.distanceTo(player, station) > Cup.MaxStationDistance then
-				return false, "TooFar"
-			end
-			if not canUseStation(player, station) then
-				return false, "NotYourStation"
-			end
-			return true, nil
+			local station, why = pickStation(player)
+			return station ~= nil, why
 		end,
 		onStart = function(player: Player, session: SessionManager.Session): unknown
 			local params = DoubleCupLogic.params(Cup, function()
 				return random:NextNumber()
 			end)
-			local state: State = { params = params, level = 0 }
+			-- canStart acaba de validar la barra; si ya no está, se cancela en el primer Press.
+			local station = pickStation(player) or stations[1]
+			local state: State = { params = params, station = station, level = 0 }
 			states[session.id] = state
 			-- Si no empieza a servir a tiempo, se cierra sin gastar carga.
 			task.delay(Cup.StartTimeout, function()

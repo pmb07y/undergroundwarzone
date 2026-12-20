@@ -31,22 +31,15 @@ function DoubleCupLogic.spillTime(params: Params): number
 	return 100 / params.speed
 end
 
--- ¿Es creíble un t del cliente? Debe estar cerca del reloj del servidor al recibirlo.
-function DoubleCupLogic.plausible(reported: number, serverElapsed: number, maxLag: number): boolean
-	return reported >= 0 and math.abs(serverElapsed - reported) <= maxLag
-end
-
--- Tiempo pulsado: el del cliente si difiere del medido en servidor como mucho `latency` (la
--- tolerancia de latencia del diseño); si no, el del servidor.
-function DoubleCupLogic.heldTime(clientHeld: number?, serverHeld: number, latency: number): number
-	if clientHeld and clientHeld >= 0 and math.abs(clientHeld - serverHeld) <= latency then
-		return clientHeld
+-- Nivel de llenado (%) a partir del tiempo pulsado medido en el SERVIDOR (el cliente no puede elegir
+-- su resultado). La tolerancia de latencia solo juega a favor de no derramar: si pasarse del 100 %
+-- se explica por la latencia, cuenta como 100 %. Devuelve > 100 si se ha derramado.
+function DoubleCupLogic.level(params: Params, serverHeld: number, latency: number): number
+	local level = math.max(0, serverHeld) * params.speed
+	if level > 100 and (serverHeld - latency) * params.speed <= 100 then
+		return 100
 	end
-	return serverHeld
-end
-
-function DoubleCupLogic.level(params: Params, held: number): number
-	return math.max(0, held) * params.speed
+	return level
 end
 
 function DoubleCupLogic.grade(params: Params, level: number, config: CupConfig): Grade

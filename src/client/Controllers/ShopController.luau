@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GpusConfig = require(Shared.Config.Gpus)
+local ItemsConfig = require(Shared.Config.Items)
 local ShopConfig = require(Shared.Config.Shop)
 local Texts = require(Shared.Config.Texts)
 local UiConfig = require(Shared.Config.Ui)
@@ -23,6 +24,8 @@ local Style = UiConfig.Shop
 local requestRemote: RemoteEvent? = nil
 local gui: ScreenGui? = nil
 local openShop: string? = nil
+-- Estado dibujado de las filas: solo se redibuja si cambia (no con cada tick de dinero).
+local drawnSignature: string? = nil
 
 local function rgb(color: { r: number, g: number, b: number }): Color3
 	return Color3.fromRGB(color.r, color.g, color.b)
@@ -69,6 +72,32 @@ local function button(parent: Instance, value: string, enabled: boolean, onClick
 	return widget
 end
 
+-- Qué botón y en qué estado muestra una fila: "Unequip", "Equip", "Buy:1" (activo) o "Buy:0".
+local function rowAction(
+	item: ShopRules.Item,
+	data: ShopRules.Buyer & { equippedClothes: { [string]: string } }
+): string
+	if item.kind == "Clothing" and data.ownedClothes[item.id] then
+		return if data.equippedClothes[item.slot :: string] == item.id then "Unequip" else "Equip"
+	end
+	return if ShopRules.canBuy(data, item, GpusConfig, ItemsConfig) then "Buy:1" else "Buy:0"
+end
+
+local function signature(shopId: string): string
+	local data = DataController.get()
+	if not data then
+		return shopId
+	end
+	local parts = { shopId }
+	for _, item in ShopConfig.Items do
+		if item.shopId == shopId then
+			local count = if item.itemId then data.inventory[item.itemId] or 0 else 0
+			table.insert(parts, `{item.id}={rowAction(item, data)}/{count}`)
+		end
+	end
+	return table.concat(parts, ";")
+end
+
 -- Fila de un artículo: nombre, precio/rango y el botón que toque según el estado del jugador.
 local function row(list: Instance, item: ShopRules.Item, order: number)
 	local data = DataController.get()
@@ -80,14 +109,15 @@ local function row(list: Instance, item: ShopRules.Item, order: number)
 	frame.Parent = list
 	text(
 		frame,
-		item.displayName,
+		ShopRules.displayName(item, GpusConfig, ItemsConfig, Texts.Shop.Items, Texts.Shop.Quantity),
 		UDim2.fromOffset(Style.padding, 0),
 		UDim2.fromScale(Style.textWidth, Style.nameHeight),
 		rgb(Style.textColor)
 	)
-	local details = string.format(Texts.Shop.Price, price) .. " · " .. string.format(Texts.Shop.RankLabel, minRank)
+	local separator = Texts.Shop.Separator
+	local details = string.format(Texts.Shop.Price, price) .. separator .. string.format(Texts.Shop.RankLabel, minRank)
 	if data and item.kind == "Consumable" and item.itemId then
-		details ..= " · " .. string.format(Texts.Shop.InventoryLabel, data.inventory[item.itemId] or 0)
+		details ..= separator .. string.format(Texts.Shop.InventoryLabel, data.inventory[item.itemId] or 0)
 	end
 	text(
 		frame,
@@ -99,26 +129,26 @@ local function row(list: Instance, item: ShopRules.Item, order: number)
 	if not data then
 		return
 	end
-	if item.kind == "Clothing" and data.ownedClothes[item.id] then
-		local slot = item.slot :: string
-		if data.equippedClothes[slot] == item.id then
-			button(frame, Texts.Shop.Unequip, true, function()
-				send(ShopRemotes.Actions.Unequip, slot)
-			end)
-		else
-			button(frame, Texts.Shop.Equip, true, function()
-				send(ShopRemotes.Actions.Equip, item.id)
-			end)
-		end
-		return
+	local action = rowAction(item, data)
+	if action == "Unequip" then
+		button(frame, Texts.Shop.Unequip, true, function()
+			send(ShopRemotes.Actions.Unequip, item.slot :: string)
+		end)
+	elseif action == "Equip" then
+		button(frame, Texts.Shop.Equip, true, function()
+			send(ShopRemotes.Actions.Equip, item.id)
+		end)
+	else
+		-- Desactivado si no llega el dinero o el rango, o si el inventario está lleno.
+		button(frame, Texts.Shop.Buy, action == "Buy:1", function()
+			send(ShopRemotes.Actions.Buy, item.id)
+		end)
 	end
-	button(frame, Texts.Shop.Buy, data.money >= price and data.rank >= minRank, function()
-		send(ShopRemotes.Actions.Buy, item.id)
-	end)
 end
 
 function ShopController.close()
 	openShop = nil
+	drawnSignature = nil
 	local current = gui
 	gui = nil
 	if current then
@@ -131,6 +161,7 @@ local function render()
 	if not shopId then
 		return
 	end
+	drawnSignature = signature(shopId)
 	if gui then
 		gui:Destroy()
 	end
@@ -190,9 +221,12 @@ function ShopController.start()
 			render()
 		end
 	end)
-	-- Cualquier cambio de datos (compra, ropa, dinero) redibuja la lista abierta.
+	-- Un cambio de datos solo redibuja si cambia lo que muestran las filas (botones, inventario).
 	DataController.changed.connect(function()
-		render()
+		local shopId = openShop
+		if shopId and signature(shopId) ~= drawnSignature then
+			render()
+		end
 	end)
 	-- Cerrar al alejarse del mostrador o al morir.
 	task.spawn(function()

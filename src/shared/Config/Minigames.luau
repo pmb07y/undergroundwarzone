@@ -34,8 +34,6 @@ local Minigames = {
 		GoodMargin = 10,
 		-- Segundos para empezar a servir tras abrir el minijuego (si no, se cierra sin gastar carga).
 		StartTimeout = 15,
-		-- Desfase máximo (s) entre el t del cliente y el reloj del servidor.
-		MaxReportLag = 1,
 		-- Buff por resultado (Derrame no da buff). Multiplica la fama de las mezclas (Fase 7).
 		BuffId = "StudioFame",
 		Results = {

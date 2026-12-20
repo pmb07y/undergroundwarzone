@@ -67,10 +67,20 @@ local function deliverer(player: Player, item: ShopRules.Item): () -> boolean
 	end
 end
 
+local function nameOf(item: ShopRules.Item): string
+	return ShopRules.displayName(item, GpusConfig, ItemsConfig, Texts.Shop.Items, Texts.Shop.Quantity)
+end
+
 function ShopService.buy(player: Player, itemId: string): boolean
 	local item = ShopRules.find(ShopConfig, itemId)
 	local data = DataService.get(player)
-	if not item or not data then
+	if not data then
+		fail(player, itemId, "NotLoaded")
+		return false
+	end
+	local price, minRank = if item then ShopRules.terms(item, GpusConfig) else math.huge, math.huge
+	-- Artículo inexistente o GPU que falta en Config/Gpus (precio infinito).
+	if not item or price == math.huge then
 		fail(player, itemId, "UnknownItem")
 		return false
 	end
@@ -79,7 +89,6 @@ function ShopService.buy(player: Player, itemId: string): boolean
 		return false
 	end
 	local ok, reason = ShopRules.canBuy(data, item, GpusConfig, ItemsConfig)
-	local price, minRank = ShopRules.terms(item, GpusConfig)
 	if not ok then
 		fail(player, itemId, reason or "Failed", if reason == "Rank" then minRank else nil)
 		return false
@@ -90,7 +99,11 @@ function ShopService.buy(player: Player, itemId: string): boolean
 			fail(
 				player,
 				itemId,
-				if why == "NoPlot" then "NoPlot" elseif why == "RankTooLow" then "Rank" else "RackFull",
+				if why == "NoPlot"
+					then "NoPlot"
+					elseif why == "NoData" then "NotLoaded"
+					elseif why == "RankTooLow" then "Rank"
+					else "RackFull",
 				minRank
 			)
 			return false
@@ -105,7 +118,7 @@ function ShopService.buy(player: Player, itemId: string): boolean
 	end
 	-- La GPU ya avisa al colocarse (StudioService).
 	if item.kind ~= "Gpu" then
-		NotifyService.send(player, "Success", string.format(Texts.Shop.Bought, item.displayName, price))
+		NotifyService.send(player, "Success", string.format(Texts.Shop.Bought, nameOf(item), price))
 	end
 	send(player, ShopRemotes.Events.Result, { ok = true, itemId = itemId })
 	return true
@@ -118,11 +131,15 @@ function ShopService.equip(player: Player, itemId: string): boolean
 		fail(player, itemId, "NotOwned")
 		return false
 	end
-	DataService.update(player, function(current)
+	local changed = DataService.update(player, function(current)
 		current.equippedClothes[item.slot :: string] = item.id
 	end)
+	if not changed then
+		fail(player, itemId, "NotLoaded")
+		return false
+	end
 	task.spawn(AvatarService.refresh, player)
-	NotifyService.send(player, "Info", string.format(Texts.Shop.Equipped, item.displayName))
+	NotifyService.send(player, "Info", string.format(Texts.Shop.Equipped, nameOf(item)))
 	send(player, ShopRemotes.Events.Result, { ok = true, itemId = itemId })
 	return true
 end
@@ -131,9 +148,13 @@ function ShopService.unequip(player: Player, slot: string): boolean
 	if not Wardrobe.Slots[slot] then
 		return false
 	end
-	DataService.update(player, function(data)
+	local changed = DataService.update(player, function(data)
 		data.equippedClothes[slot] = nil
 	end)
+	if not changed then
+		fail(player, nil, "NotLoaded")
+		return false
+	end
 	task.spawn(AvatarService.refresh, player)
 	NotifyService.send(player, "Info", Texts.Shop.Unequipped)
 	send(player, ShopRemotes.Events.Result, { ok = true })
