@@ -103,8 +103,8 @@ do
 	-- Aporte de la mezcla (Fase 7): lo que la simulación no modela (buff de bebida y bonificación pasiva).
 	local mixing = configs.minigames.Mixing
 	local best = 1
-	for _, result in configs.minigames.DoubleCup.Results do
-		best = math.max(best, result.multiplier)
+	for _, cupResult in configs.minigames.DoubleCup.Results do
+		best = math.max(best, cupResult.multiplier)
 	end
 	table.insert(lines, "## Aporte de la mezcla (Fase 7)")
 	table.insert(lines, "")
