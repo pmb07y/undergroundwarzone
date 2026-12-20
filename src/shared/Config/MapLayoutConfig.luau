@@ -288,7 +288,8 @@ Config.JobSiteStyle = {
 	zoneHeight = 30,
 	-- Grosor de suelos interiores (local, obra, parque, casas) y altura de las manchas sobre ellos.
 	floorThickness = 0.2,
-	clockIn = { size = v3(3, 5, 3), color = rgb(80, 220, 120), material = "Neon", offset = v2(0, 40) },
+	-- Bloque de fichaje; su posición está en el clockIn de cada local.
+	clockIn = { size = v3(3, 5, 3), color = rgb(80, 220, 120), material = "Neon" },
 	wallHeight = 14,
 	wallThickness = 1,
 	wallColor = rgb(44, 40, 52),
@@ -343,7 +344,8 @@ Config.Construction = {
 	-- Pilas de material junto a los puntos de recogida (decoración).
 	pile = { size = v3(4, 2, 4), layers = 3, color = rgb(160, 120, 80), material = "WoodPlanks", gap = 6 },
 	-- Material que lleva el jugador (soldado al personaje).
-	carry = { size = v3(2, 1.2, 3), color = rgb(160, 120, 80), material = "WoodPlanks" },
+	-- offset: posición respecto al HumanoidRootPart (delante del pecho, como si se llevara en brazos).
+	carry = { size = v3(2, 1.2, 3), color = rgb(160, 120, 80), material = "WoodPlanks", offset = v3(0, 0.5, -1.5) },
 	scaffold = { offset = v2(0, -40), size = v3(30, 20, 6), color = rgb(90, 90, 100), material = "Metal" },
 	clockIn = v2(0, 42),
 }

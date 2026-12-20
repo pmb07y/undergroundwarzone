@@ -22,7 +22,15 @@ local ATTRIBUTE = "CarryingMaterial"
 local Rules = JobsConfig.Construction
 local Balance = JobsConfig.Balance.Construction
 
-type Carry = { pickedAt: number, from: Vector3, dropoff: BasePart, visual: BasePart }
+-- lastPos / lastSampleAt: última muestra de posición (anti-teletransporte durante el trayecto).
+type Carry = {
+	pickedAt: number,
+	from: Vector3,
+	dropoff: BasePart,
+	visual: BasePart,
+	lastPos: Vector3,
+	lastSampleAt: number,
+}
 
 local carrying: { [Player]: Carry } = {}
 local lastPickup: { [Player]: number } = {}
@@ -56,8 +64,8 @@ local function weldVisual(root: BasePart): BasePart
 	part.CanTouch = false
 	part.CanQuery = false
 	part.Massless = true
-	-- Delante del pecho, como si se llevara en brazos.
-	part.CFrame = root.CFrame * CFrame.new(0, 0.5, -1.5)
+	local offset = style.offset
+	part.CFrame = root.CFrame * CFrame.new(offset.x, offset.y, offset.z)
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0 = root
 	weld.Part1 = part
@@ -80,7 +88,14 @@ local function onPickup(player: Player, pickup: BasePart)
 	end
 	lastPickup[player] = now
 	local dropoff = dropoffs[random:NextInteger(1, #dropoffs)]
-	carrying[player] = { pickedAt = now, from = pickup.Position, dropoff = dropoff, visual = weldVisual(root) }
+	carrying[player] = {
+		pickedAt = now,
+		from = pickup.Position,
+		dropoff = dropoff,
+		visual = weldVisual(root),
+		lastPos = root.Position,
+		lastSampleAt = now,
+	}
 	player:SetAttribute(ATTRIBUTE, true)
 	JobService.markTask(player)
 	JobService.setTargets(player, JOB_ID, { dropoff })
@@ -121,18 +136,53 @@ function ConstructionJob.onClockIn(player: Player)
 	JobService.setTargets(player, JOB_ID, pickups)
 end
 
--- Fichar la salida, salir de la zona o morir: el material se pierde.
+-- Fichar la salida o morir: el material se pierde.
 function ConstructionJob.onClockOut(player: Player, reason: string)
 	dropMaterial(player, reason ~= "Left")
 	lastPickup[player] = nil
 	JobService.setTargets(player, JOB_ID, {})
 end
 
+-- Salir de la zona (aunque sea un momento): el material se pierde y se vuelve a los puntos de recogida.
+function ConstructionJob.onLeftZone(player: Player)
+	if carrying[player] then
+		dropMaterial(player, true)
+		JobService.setTargets(player, JOB_ID, pickups)
+	end
+end
+
+-- Muestreo de posición mientras se carga: un salto horizontal mayor que lo que permite WalkSpeed en el
+-- intervalo es un teletransporte (complementa el tiempo mínimo total del trayecto).
+local function sampleCarriers()
+	local now = os.clock()
+	for player, carry in carrying do
+		local root = JobService.rootPart(player)
+		local character = player.Character
+		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+		if not root or not humanoid then
+			continue
+		end
+		local delta = root.Position - carry.lastPos
+		local horizontal = Vector3.new(delta.X, 0, delta.Z).Magnitude
+		local allowed = humanoid.WalkSpeed * Rules.SpeedFactor * (now - carry.lastSampleAt) + Rules.TeleportSlack
+		carry.lastPos = root.Position
+		carry.lastSampleAt = now
+		if horizontal > allowed then
+			NotifyService.send(player, "Warning", Texts.Jobs.TooFast)
+			dropMaterial(player, false)
+			JobService.setTargets(player, JOB_ID, pickups)
+		end
+	end
+end
+
+-- Sin efecto en este trabajo (contrato de JobService.JobModule).
+function ConstructionJob.onPlayerRemoving(_player: Player) end
+
 function ConstructionJob.start()
 	for _, part in CollectionService:GetTagged("MaterialPickup") do
 		if part:IsA("BasePart") then
 			table.insert(pickups, part)
-			JobService.createPrompt(part, Texts.Jobs.Pickup, Texts.Jobs.Names[JOB_ID], 0).Triggered
+			JobService.createPrompt(part, Texts.Jobs.Pickup, JobService.jobName(JOB_ID), 0).Triggered
 				:Connect(function(player: Player)
 					onPickup(player, part)
 				end)
@@ -141,12 +191,18 @@ function ConstructionJob.start()
 	for _, part in CollectionService:GetTagged("MaterialDropoff") do
 		if part:IsA("BasePart") then
 			table.insert(dropoffs, part)
-			JobService.createPrompt(part, Texts.Jobs.Dropoff, Texts.Jobs.Names[JOB_ID], 0).Triggered
+			JobService.createPrompt(part, Texts.Jobs.Dropoff, JobService.jobName(JOB_ID), 0).Triggered
 				:Connect(function(player: Player)
 					onDropoff(player, part)
 				end)
 		end
 	end
+	task.spawn(function()
+		while true do
+			task.wait(JobsConfig.Common.ZoneCheckInterval)
+			sampleCarriers()
+		end
+	end)
 end
 
 return ConstructionJob

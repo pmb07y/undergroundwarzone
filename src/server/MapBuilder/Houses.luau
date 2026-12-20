@@ -75,9 +75,9 @@ local function buildHouse(folder: Instance, lot: Config.Lot, index: number, cent
 	end
 end
 
-function Houses.build(_model: Model, lot: Config.Lot, folders: { [string]: Instance })
+function Houses.build(folder: Instance, lot: Config.Lot)
 	for index, center in Config.HouseCleaning.houses do
-		buildHouse(folders.Houses, lot, index, center)
+		buildHouse(folder, lot, index, center)
 	end
 end
 

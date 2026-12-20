@@ -11,10 +11,13 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Texts = require(Shared.Config.Texts)
 local UiConfig = require(Shared.Config.Ui)
+local FriesLogic = require(Shared.Jobs.FriesLogic)
+local MinigameRemotes = require(Shared.Minigames.MinigameRemotes)
 
 local FriesMinigame = {}
 
-local MINIGAME = "Fries"
+local MINIGAME = FriesLogic.Type
+local Events = MinigameRemotes.Events
 local ACTION = "FriesMoveBag"
 local Style = UiConfig.Fries
 
@@ -94,12 +97,17 @@ local function run(params: Params)
 	panel.BackgroundColor3 = rgb(Style.panelColor)
 	panel.ClipsDescendants = true
 	panel.Parent = screen
-	label(panel, Texts.Jobs.FriesTitle, UDim2.fromScale(0, 0), UDim2.fromScale(1, Style.headerHeight * 0.6))
+	label(
+		panel,
+		Texts.Jobs.FriesTitle,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(1, Style.headerHeight * Style.titleShare)
+	)
 	label(
 		panel,
 		Texts.Jobs.FriesHint,
-		UDim2.fromScale(0, Style.headerHeight * 0.6),
-		UDim2.fromScale(1, Style.headerHeight * 0.4)
+		UDim2.fromScale(0, Style.headerHeight * Style.titleShare),
+		UDim2.fromScale(1, Style.headerHeight * (1 - Style.titleShare))
 	)
 
 	local lanes = math.max(1, params.lanes)
@@ -111,7 +119,9 @@ local function run(params: Params)
 		button.Text = ""
 		button.AutoButtonColor = false
 		button.BackgroundColor3 = rgb(Style.laneColor)
-		button.BackgroundTransparency = if lane % 2 == 0 then 0.3 else 0.6
+		button.BackgroundTransparency = if lane % 2 == 0
+			then Style.laneTransparency.even
+			else Style.laneTransparency.odd
 		button.Position = UDim2.fromScale((lane - 1) * laneWidth, Style.headerHeight)
 		button.Size = UDim2.fromScale(laneWidth, 1 - Style.headerHeight)
 		button.Parent = panel
@@ -186,7 +196,7 @@ local function run(params: Params)
 			if bagLane == fry.lane then
 				local reporter = request
 				if reporter then
-					reporter(MINIGAME, "Catch", { index = index, t = os.clock() - startedAt })
+					reporter(MINIGAME, FriesLogic.Actions.Catch, { index = index, t = os.clock() - startedAt })
 				end
 				squash()
 				piece:Destroy()
@@ -195,7 +205,7 @@ local function run(params: Params)
 				local side = if fry.lane <= lanes / 2 then -1 else 1
 				TweenService:Create(piece, TweenInfo.new(Style.bounceTime, Enum.EasingStyle.Bounce), {
 					Position = UDim2.fromScale(laneX(fry.lane) + side * laneWidth / 2, 1),
-					Rotation = side * 90,
+					Rotation = side * Style.bounceRotation,
 					BackgroundTransparency = 1,
 				}):Play()
 				task.delay(Style.bounceTime, function()
@@ -205,6 +215,12 @@ local function run(params: Params)
 		end)
 	end
 
+	-- Red de seguridad: si no llega ni Result ni Ended (p. ej. se pierde la conexión), se cierra solo.
+	task.delay(params.duration + Style.resultSeconds + Style.safetyCloseSeconds, function()
+		if gui == screen then
+			close()
+		end
+	end)
 	task.spawn(function()
 		while running and gui == screen do
 			bag.Position = UDim2.fromScale(laneX(bagLane), 1)
@@ -223,7 +239,8 @@ local function showResult(payload: unknown)
 	local paid = if type(result.paid) == "number" then result.paid :: number else 0
 	running = false
 	local text = string.format(Texts.Jobs.FriesPaid, math.floor(accuracy * 100), paid)
-	label(screen, text, UDim2.fromScale(0.25, 0.4), UDim2.fromScale(0.5, 0.2))
+	local position, size = Style.resultPosition, Style.resultSize
+	label(screen, text, UDim2.fromScale(position.x, position.y), UDim2.fromScale(size.x, size.y))
 	task.delay(Style.resultSeconds, function()
 		if gui == screen then
 			close()
@@ -232,20 +249,20 @@ local function showResult(payload: unknown)
 end
 
 function FriesMinigame.onEvent(event: string, payload: unknown)
-	if event == "Started" and type(payload) == "table" then
+	if event == Events.Started and type(payload) == "table" then
 		local params = parseParams((payload :: { [string]: unknown }).params)
 		if params then
 			run(params)
 		end
-	elseif event == "Result" then
+	elseif event == FriesLogic.Events.Result then
 		showResult(payload)
-	elseif event == "Rejected" and type(payload) == "table" then
+	elseif event == Events.Rejected and type(payload) == "table" then
 		local reason = (payload :: { [string]: unknown }).reason
 		local notify = notifier
 		if notify and type(reason) == "string" then
-			notify(Texts.Minigames.Rejected[reason] or reason)
+			notify(Texts.Minigames.Rejected[reason] or Texts.Minigames.Rejected.Default)
 		end
-	elseif event == "Ended" then
+	elseif event == Events.Ended then
 		-- Si terminó sin resultado (cancelado, muerte...), se cierra ya; si hubo resultado, lo cierra él.
 		if running then
 			close()

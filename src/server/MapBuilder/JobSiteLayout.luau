@@ -73,6 +73,9 @@ function JobSiteLayout.validate(input: LayoutInput): { string }
 	local fastFood = input.FastFood
 	check("FastFood", "edificio", fastFood.building.offset, fastFood.building.size)
 	check("FastFood", "fichaje", fastFood.clockIn, clockSize)
+	if overlaps(fastFood.clockIn, clockSize, fastFood.building.offset, fastFood.building.size) then
+		table.insert(errors, "FastFood: el fichaje se solapa con el edificio")
+	end
 	for _, piece in { fastFood.counter, fastFood.kitchen, fastFood.friesStation } do
 		if
 			not inside(
@@ -104,6 +107,22 @@ function JobSiteLayout.validate(input: LayoutInput): { string }
 	for index, dropoff in construction.dropoffs do
 		check("Construction", `Dropoff_{index}`, dropoff, pointSize)
 	end
+	-- Pilas junto a cada pickup: dentro de la valla y sin pisar puntos ni andamio.
+	local pileSize = flat(construction.pile.size)
+	local scaffoldSize = flat(construction.scaffold.size)
+	for index, pickup in construction.pickups do
+		local pile = { x = pickup.x - construction.pile.gap, z = pickup.z }
+		local lot = lotOf(input, "Construction")
+		if lot and not inside(pile, pileSize, lot.size, origin, construction.fenceThickness) then
+			table.insert(errors, `Construction: la pila {index} pisa la valla`)
+		end
+		if
+			overlaps(pile, pileSize, pickup, pointSize)
+			or overlaps(pile, pileSize, construction.scaffold.offset, scaffoldSize)
+		then
+			table.insert(errors, `Construction: la pila {index} se solapa con un punto o el andamio`)
+		end
+	end
 
 	-- Gardening: parches dentro del solar, sin solaparse con árboles; mínimo de parches del contrato.
 	local gardening = input.Gardening
@@ -124,6 +143,12 @@ function JobSiteLayout.validate(input: LayoutInput): { string }
 	for index, tree in gardening.trees do
 		check("Gardening", `árbol {index}`, tree, flat(gardening.canopy.size))
 	end
+	for index, bench in gardening.benches do
+		check("Gardening", `banco {index}`, bench, flat(gardening.bench.size))
+		if overlaps(bench, flat(gardening.bench.size), gardening.clockIn, clockSize) then
+			table.insert(errors, `Gardening: el banco {index} tapa el fichaje`)
+		end
+	end
 
 	-- HouseCleaning: casas dentro del solar y sin solaparse; manchas dentro de cada casa.
 	local cleaning = input.HouseCleaning
@@ -133,8 +158,8 @@ function JobSiteLayout.validate(input: LayoutInput): { string }
 	check("HouseCleaning", "fichaje", cleaning.clockIn, clockSize)
 	for index, house in cleaning.houses do
 		check("HouseCleaning", `House_{index}`, house, cleaning.houseSize)
-		if inside(cleaning.clockIn, clockSize, cleaning.houseSize, house, -1) then
-			table.insert(errors, `HouseCleaning: el fichaje está dentro de House_{index}`)
+		if overlaps(cleaning.clockIn, clockSize, house, cleaning.houseSize) then
+			table.insert(errors, `HouseCleaning: el fichaje se solapa con House_{index}`)
 		end
 		for other = index + 1, #cleaning.houses do
 			if overlaps(house, cleaning.houseSize, cleaning.houses[other], cleaning.houseSize) then

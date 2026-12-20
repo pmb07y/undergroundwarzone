@@ -163,11 +163,12 @@ local function buildConstruction(model: Model, lot: Config.Lot)
 	)
 end
 
-local SITE_BUILDERS: { [string]: (model: Model, lot: Config.Lot, folders: { [string]: Instance }) -> () } = {
+-- Las casas de limpieza (Map.Houses) son piezas propias: se construyen aparte, aunque el local
+-- HouseCleaning se haya sustituido por un modelo manual.
+local SITE_BUILDERS: { [string]: (model: Model, lot: Config.Lot) -> () } = {
 	FastFood = buildFastFood,
 	Construction = buildConstruction,
 	Gardening = Park.build,
-	HouseCleaning = Houses.build,
 }
 
 local CLOCK_IN_OFFSETS: { [string]: Config.Vec2 } = {
@@ -191,7 +192,7 @@ local function buildSite(folders: { [string]: Instance }, lot: Config.Lot)
 			model,
 			lot,
 			"JobClockIn",
-			CLOCK_IN_OFFSETS[jobId] or clock.offset,
+			CLOCK_IN_OFFSETS[jobId],
 			Parts.vec3(clock.size),
 			FLOOR,
 			clock.color,
@@ -202,7 +203,7 @@ local function buildSite(folders: { [string]: Instance }, lot: Config.Lot)
 	)
 	local builder = SITE_BUILDERS[jobId]
 	if builder then
-		builder(model, lot, folders)
+		builder(model, lot)
 	end
 end
 
@@ -210,6 +211,9 @@ function JobSites.build(folders: { [string]: Instance })
 	for _, lot in Config.Lots do
 		if lot.lotType == "Job" and lot.jobId then
 			buildSite(folders, lot)
+			if lot.jobId == "HouseCleaning" then
+				Houses.build(folders.Houses, lot)
+			end
 		end
 	end
 end

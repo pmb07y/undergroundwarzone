@@ -3,6 +3,7 @@ local TestUtil = require("./TestUtil")
 local MapConfig = require("../src/shared/Config/MapLayoutConfig")
 local Jobs = require("../src/shared/Config/Jobs")
 local Minigames = require("../src/shared/Config/Minigames")
+local Economy = require("../src/shared/Config/Economy")
 local FriesLogic = require("../src/shared/Jobs/FriesLogic")
 local JobRules = require("../src/shared/Jobs/JobRules")
 local JobSiteLayout = require("../src/server/MapBuilder/JobSiteLayout")
@@ -63,6 +64,17 @@ TestUtil.describe("FriesLogic", function()
 		falsy(FriesLogic.validCatch(fry, arrival, 1, Fries, LATENCY))
 	end)
 
+	test("rechaza atrapadas que llegan tarde al servidor (no se pueden mandar todas al final)", function()
+		local fry = { lane = 1, appearAt = 1, burnt = false }
+		local arrival = FriesLogic.arrival(fry, Fries)
+		-- t correcto pero recibido 10 s después.
+		falsy(FriesLogic.validCatch(fry, arrival, arrival + 10, Fries, LATENCY))
+		-- Recibido a tiempo, pero el t del cliente se aleja del reloj del servidor más de MaxReportLag.
+		local tolerant = table.clone(Fries)
+		tolerant.CatchWindow = 5
+		falsy(FriesLogic.validCatch(fry, arrival - 2, arrival, tolerant, LATENCY))
+	end)
+
 	test("precisión: las quemadas restan y se limita a [0, 1]", function()
 		local fries = {
 			{ lane = 1, appearAt = 1, burnt = false },
@@ -104,6 +116,15 @@ TestUtil.describe("JobRules", function()
 		truthy(JobRules.validHold(10, 11.8, 2, 0.3))
 	end)
 
+	test("pulsación: soltar y disparar Triggered mucho después no vale", function()
+		-- Empieza en 10, suelta en 10.5 y el Triggered llega en 13 (fireproximityprompt).
+		falsy(JobRules.validHold(10, 13, 2, 0.3, 10.5))
+		-- Suelta justo al completar (orden de eventos de Roblox): vale.
+		truthy(JobRules.validHold(10, 12.05, 2, 0.3, 12))
+		-- Un HoldEnded de una pulsación anterior no cuenta.
+		truthy(JobRules.validHold(10, 12, 2, 0.3, 9))
+	end)
+
 	test("pickDistinct devuelve índices distintos y válidos", function()
 		local picked = JobRules.pickDistinct(8, 5, seeded(11))
 		equal(#picked, 5)
@@ -142,10 +163,20 @@ TestUtil.describe("Jobs config", function()
 		truthy(Jobs.HouseCleaning.TimeLimit >= houseHold)
 	end)
 
-	test("todos los trabajos tienen tope por hora", function()
+	test("el tope de cada trabajo cabe en el tope global de la fuente Job", function()
+		local total = 0
 		for jobId, balance in Jobs.Balance do
-			truthy(balance.hourlyCap > 0, jobId)
+			truthy(balance.hourlyCap > 0 and balance.hourlyCap <= Economy.HourlyCaps.Job, jobId)
+			total += balance.hourlyCap
 		end
+		-- Con los 4 trabajos a tope no se supera el global (el global no recorta a ninguno).
+		truthy(total <= Economy.HourlyCaps.Job, `{total} > {Economy.HourlyCaps.Job}`)
+	end)
+
+	test("el tiempo estimado de las papas cubre turno + cooldown", function()
+		local fries = FriesLogic.generate(Fries, seeded(5))
+		local minimum = FriesLogic.duration(fries, Fries) + Minigames.Session.Cooldowns.Fries
+		truthy(Jobs.Balance.FastFood.estimatedTaskSeconds >= minimum, `{minimum}`)
 	end)
 end)
 

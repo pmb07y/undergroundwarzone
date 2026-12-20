@@ -13,6 +13,7 @@ local MapConfig = require(Shared.Config.MapLayoutConfig)
 local Texts = require(Shared.Config.Texts)
 local JobRules = require(Shared.Jobs.JobRules)
 local JobService = require(script.Parent.Parent.Services.JobService)
+local HoldTracker = require(script.Parent.HoldTracker)
 local NotifyService = require(script.Parent.Parent.Services.NotifyService)
 
 local HouseCleaningJob = {}
@@ -37,7 +38,9 @@ type House = {
 local houses: { House } = {}
 local houseOf: { [Player]: House } = {}
 local spotHouse: { [Spot]: House } = {}
-local holdBegan: { [Player]: { [Spot]: number } } = {}
+local holds = HoldTracker.new(function(player: Player): boolean
+	return JobService.isOnShift(player, JOB_ID)
+end)
 local random = Random.new()
 
 local function showSpot(spot: Spot, visible: boolean)
@@ -45,7 +48,7 @@ local function showSpot(spot: Spot, visible: boolean)
 	spot.prompt.Enabled = visible
 end
 
-local function assignHouse(player: Player)
+local function assignHouse(player: Player, notifyIfNone: boolean)
 	if houseOf[player] or not JobService.isOnShift(player, JOB_ID) then
 		return
 	end
@@ -57,7 +60,9 @@ local function assignHouse(player: Player)
 		end
 	end
 	if #free == 0 then
-		NotifyService.send(player, "Info", Texts.Jobs.NoHouseFree)
+		if notifyIfNone then
+			NotifyService.send(player, "Info", Texts.Jobs.NoHouseFree)
+		end
 		JobService.setTargets(player, JOB_ID, {})
 		return
 	end
@@ -94,13 +99,14 @@ local function assignHouse(player: Player)
 end
 
 -- Cierra la casa del jugador: paga lo hecho (con bonus si se completó a tiempo) y la libera.
+-- Con "Left" (se fue del juego) no se paga: su sesión de datos se está cerrando a la vez (D-049).
 function HouseCleaningJob.finish(player: Player, reason: string)
 	local house = houseOf[player]
 	if not house then
 		return
 	end
 	houseOf[player] = nil
-	holdBegan[player] = nil
+	holds:clear(player)
 	house.owner = nil
 	house.cooldownUntil = os.clock() + Rules.HouseCooldown
 	for spot in house.pending do
@@ -110,7 +116,7 @@ function HouseCleaningJob.finish(player: Player, reason: string)
 	local complete = house.done >= house.total
 	local inTime = os.clock() - house.startedAt <= Rules.TimeLimit
 	local money = JobRules.housePay(house.done, house.total, inTime, Rules.SpotPay, Rules.CompletionBonus)
-	if money > 0 and player.Parent ~= nil then
+	if money > 0 and reason ~= "Left" and player.Parent ~= nil then
 		JobService.pay(player, JOB_ID, money, if complete and inTime then Balance.famePerTask else 0)
 	end
 	if reason == "Timeout" then
@@ -122,20 +128,17 @@ function HouseCleaningJob.finish(player: Player, reason: string)
 	task.delay(Rules.HouseCooldown, function()
 		for _, other in Players:GetPlayers() do
 			if JobService.isOnShift(other, JOB_ID) and not houseOf[other] then
-				assignHouse(other)
+				assignHouse(other, false)
 			end
 		end
 	end)
-	if reason ~= "Abandoned" then
-		assignHouse(player)
+	if reason == "Done" or reason == "Timeout" then
+		assignHouse(player, true)
 	end
 end
 
 local function onTriggered(player: Player, spot: Spot)
-	local began = holdBegan[player] and holdBegan[player][spot]
-	if holdBegan[player] then
-		holdBegan[player][spot] = nil
-	end
+	local held = holds:consume(player, spot, Rules.HoldSeconds, JobsConfig.Common.HoldTolerance)
 	local house = houseOf[player]
 	if not house or spotHouse[spot] ~= house or not house.pending[spot] then
 		NotifyService.send(player, "Info", Texts.Jobs.NotYourTask)
@@ -144,7 +147,7 @@ local function onTriggered(player: Player, spot: Spot)
 	if not JobService.checkTask(player, JOB_ID, spot.part) then
 		return
 	end
-	if not JobRules.validHold(began, os.clock(), Rules.HoldSeconds, JobsConfig.Common.HoldTolerance) then
+	if not held then
 		return
 	end
 	house.pending[spot] = nil
@@ -159,14 +162,21 @@ end
 function HouseCleaningJob.init() end
 
 function HouseCleaningJob.onClockIn(player: Player)
-	assignHouse(player)
+	assignHouse(player, true)
 end
 
--- Fichar la salida (o salir de la zona, morir, irse): se cobran las manchas hechas, sin bonus.
-function HouseCleaningJob.onClockOut(player: Player, _reason: string)
-	HouseCleaningJob.finish(player, "Abandoned")
+-- Fichar la salida (o salir de la zona, morir): se cobran las manchas hechas, sin bonus.
+function HouseCleaningJob.onClockOut(player: Player, reason: string)
+	HouseCleaningJob.finish(player, if reason == "Left" then "Left" else "Abandoned")
 	JobService.setTargets(player, JOB_ID, {})
 end
+
+function HouseCleaningJob.onPlayerRemoving(player: Player)
+	holds:clear(player)
+end
+
+-- Sin efecto en este trabajo (contrato de JobService.JobModule).
+function HouseCleaningJob.onLeftZone(_player: Player) end
 
 function HouseCleaningJob.start()
 	local root = workspace:FindFirstChild(MapConfig.RootName)
@@ -174,10 +184,11 @@ function HouseCleaningJob.start()
 	if not folder then
 		return
 	end
-	for index = 1, #MapConfig.HouseCleaning.houses do
-		local model = folder:FindFirstChild(`House_{index}`)
-		local dirt = model and model:FindFirstChild("DirtSpots")
-		if not dirt then
+	-- Por nombre (House_N), no por la config: también valen casas hechas a mano.
+	for _, model in folder:GetChildren() do
+		local index = tonumber(string.match(model.Name, "^House_(%d+)$"))
+		local dirt = model:FindFirstChild("DirtSpots")
+		if not index or not dirt then
 			continue
 		end
 		local house: House = {
@@ -194,22 +205,21 @@ function HouseCleaningJob.start()
 		for _, part in dirt:GetChildren() do
 			if part:IsA("BasePart") then
 				local prompt =
-					JobService.createPrompt(part, Texts.Jobs.Clean, Texts.Jobs.Names[JOB_ID], Rules.HoldSeconds)
+					JobService.createPrompt(part, Texts.Jobs.Clean, JobService.jobName(JOB_ID), Rules.HoldSeconds, true)
 				local spot: Spot = { part = part, prompt = prompt }
 				spotHouse[spot] = house
 				table.insert(house.spots, spot)
 				-- Las manchas solo se ven cuando están asignadas.
 				showSpot(spot, false)
-				prompt.PromptButtonHoldBegan:Connect(function(player: Player)
-					holdBegan[player] = holdBegan[player] or {}
-					holdBegan[player][spot] = os.clock()
-				end)
+				holds:attach(prompt, spot)
 				prompt.Triggered:Connect(function(player: Player)
 					onTriggered(player, spot)
 				end)
 			end
 		end
-		table.insert(houses, house)
+		if #house.spots > 0 then
+			table.insert(houses, house)
+		end
 	end
 end
 

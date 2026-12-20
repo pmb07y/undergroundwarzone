@@ -13,8 +13,19 @@ function JobRules.minTravelTime(distance: number, walkSpeed: number, speedFactor
 end
 
 -- ¿Se mantuvo pulsado el tiempo pedido? `began` = PromptButtonHoldBegan, `ended` = Triggered (servidor).
-function JobRules.validHold(began: number?, ended: number, required: number, tolerance: number): boolean
+-- `releasedAt` = PromptButtonHoldEnded de esa misma pulsación, si llegó: soltar y disparar Triggered
+-- mucho después (exploit) no vale; si se suelta justo al completar (orden de eventos), sí.
+function JobRules.validHold(
+	began: number?,
+	ended: number,
+	required: number,
+	tolerance: number,
+	releasedAt: number?
+): boolean
 	if not began then
+		return false
+	end
+	if releasedAt and releasedAt >= began and ended - releasedAt > tolerance then
 		return false
 	end
 	return ended - began >= required - tolerance

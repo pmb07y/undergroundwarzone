@@ -82,6 +82,11 @@ local function lotTitle(lot: Config.Lot): string
 	return Texts.Map.ShopLot
 end
 
+-- Los locales de trabajo ya funcionan (Fase 4); el resto sigue «Próximamente» hasta su fase.
+local function lotSubtitle(lot: Config.Lot): string
+	return if lot.lotType == "Job" then Texts.Map.JobOpen else Texts.Map.ComingSoon
+end
+
 local function buildLotSigns(folders: { [string]: Instance })
 	for _, lot in Config.Lots do
 		local name = `Sign_{lot.id}`
@@ -90,7 +95,7 @@ local function buildLotSigns(folders: { [string]: Instance })
 			local facing = Parts.facing(lot.facing)
 			local halfDepth = if facing.X ~= 0 then lot.size.x / 2 else lot.size.z / 2
 			local base = Parts.at(lot.center, Config.Heights.lotTop) + facing * (halfDepth - Style.inset)
-			local sign = Signage.sign(folder, name, base, facing, lotTitle(lot), Texts.Map.ComingSoon)
+			local sign = Signage.sign(folder, name, base, facing, lotTitle(lot), lotSubtitle(lot))
 			sign:SetAttribute("LotId", lot.id)
 		end
 	end

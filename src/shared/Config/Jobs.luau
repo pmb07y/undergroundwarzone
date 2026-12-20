@@ -19,9 +19,10 @@ local Jobs = {
 	Ids = { "FastFood", "Construction", "Gardening", "HouseCleaning" },
 	Balance = {
 		FastFood = {
-			payPerTask = 60,
+			payPerTask = 50,
 			famePerTask = 5,
-			estimatedTaskSeconds = 60,
+			-- Turno de ~26 s (20 papas) + 15 s de cooldown + ir a la estación (ver test en Jobs.spec).
+			estimatedTaskSeconds = 42,
 			expectedEfficiency = 0.85,
 			hourlyCap = 4000,
 		},
@@ -77,7 +78,10 @@ local Jobs = {
 		BurntChance = 0.2,
 		-- Precisión mínima para cobrar el turno.
 		MinAccuracy = 0.4,
-		-- El cooldown entre turnos está en Config/Minigames.Session.Cooldowns.Fries.
+		-- Desfase máximo (s) entre el t que reporta el cliente y el reloj del servidor al recibirlo.
+		MaxReportLag = 1,
+		-- El cooldown entre turnos está en Config/Minigames.Session.Cooldowns.Fries (lo aplica el
+		-- framework de minijuegos, que lee sus cooldowns de ahí; ver D-044).
 		-- Margen (s) tras la última papa para terminar el turno.
 		EndGrace = 1.5,
 	},
@@ -86,6 +90,9 @@ local Jobs = {
 		-- Velocidad máxima esperada = WalkSpeed × este factor (anti teletransporte).
 		SpeedFactor = 1.2,
 		PickupCooldown = 2,
+		-- Mientras se carga material, cada ZoneCheckInterval se mide el desplazamiento horizontal: más de
+		-- WalkSpeed × SpeedFactor × intervalo + este margen (studs) es un teletransporte.
+		TeleportSlack = 6,
 	},
 
 	Gardening = {

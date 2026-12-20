@@ -13,6 +13,7 @@ local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
 local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
 local StudioService = require(Server.Services.StudioService)
+local ZoneService = require(Server.Services.ZoneService)
 local SessionManager = require(Server.Minigames.SessionManager)
 
 -- Trabajos: se registran en JobService antes de init() (JobService no los requiere: sin ciclos).
@@ -36,6 +37,7 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "PlotService", service = PlotService },
 	{ name = "StudioService", service = StudioService },
 	{ name = "PassiveIncomeService", service = PassiveIncomeService },
+	{ name = "ZoneService", service = ZoneService },
 	{ name = "JobService", service = JobService },
 	{ name = "SessionManager", service = SessionManager },
 }

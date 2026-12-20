@@ -16,6 +16,11 @@ export type Score = { good: number, burnt: number, total: number, accuracy: numb
 
 local FriesLogic = {}
 
+-- Protocolo del minijuego sobre el framework (tipo "Fries"); lo comparten servidor y cliente.
+FriesLogic.Type = "Fries"
+FriesLogic.Actions = { Catch = "Catch" }
+FriesLogic.Events = { Result = "Result" }
+
 -- `random()` devuelve [0, 1). El servidor pasa su propio Random; los tests, uno fijo.
 function FriesLogic.generate(config: FriesConfig, random: () -> number): { Fry }
 	local fries: { Fry } = {}
@@ -53,8 +58,9 @@ function FriesLogic.duration(fries: { Fry }, config: FriesConfig): number
 end
 
 -- ¿Es válida una atrapada? `reported` = t del cliente; `serverElapsed` = tiempo medido en servidor al
--- recibirla. La papa debe haber llegado ya según el servidor (no se aceptan atrapadas "del futuro")
--- y `reported` debe caer en la ventana de llegada, con la tolerancia de latencia.
+-- recibirla. El servidor debe recibirla dentro de la ventana de llegada (ni "del futuro" ni tarde,
+-- con la tolerancia de latencia), `reported` debe caer en esa ventana y no puede alejarse del reloj
+-- del servidor más de MaxReportLag. Así no se pueden mandar todas las atrapadas de golpe.
 function FriesLogic.validCatch(
 	fry: Fry,
 	reported: number,
@@ -64,7 +70,10 @@ function FriesLogic.validCatch(
 ): boolean
 	local arrival = FriesLogic.arrival(fry, config)
 	local window = config.CatchWindow + latency
-	if serverElapsed < arrival - window then
+	if serverElapsed < arrival - window or serverElapsed > arrival + window + latency then
+		return false
+	end
+	if math.abs(serverElapsed - reported) > config.MaxReportLag then
 		return false
 	end
 	return math.abs(reported - arrival) <= window

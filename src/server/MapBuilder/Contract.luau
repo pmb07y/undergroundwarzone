@@ -123,14 +123,33 @@ local function insideZone(part: Instance, zone: BasePart): boolean
 	return math.abs(localPos.X) <= half.X and math.abs(localPos.Y) <= half.Y and math.abs(localPos.Z) <= half.Z
 end
 
--- Trabajos: cada JobId con su JobZone; JobClockIn, FriesStation, puntos de obra, parches y casas
--- dentro de la JobZone de su trabajo; distancias y mínimos del contrato.
-local function checkJobs(root: Instance, errors: { string })
-	local zones: { [string]: BasePart } = {}
+local function insideAny(part: Instance, zones: { BasePart }?): boolean
+	for _, zone in zones or {} do
+		if insideZone(part, zone) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Trabajos: al menos una JobZone por JobId; JobClockIn, FriesStation, puntos de obra, parches y manchas
+-- dentro de una JobZone de su trabajo; distancias y mínimos del contrato. En modelos manuales, warn.
+local function checkJobs(root: Instance, kept: { Parts.KeptPiece }, errors: { string })
+	local function report(instance: Instance?, message: string)
+		for _, piece in kept do
+			if instance and (instance == piece.instance or instance:IsDescendantOf(piece.instance)) then
+				warn(`[MapBuilder] modelo manual: {message}`)
+				return
+			end
+		end
+		table.insert(errors, message)
+	end
+	local zones: { [string]: { BasePart } } = {}
 	for _, zone in taggedUnder(root, "JobZone") do
 		local jobId = zone:GetAttribute("JobId")
 		if zone:IsA("BasePart") and type(jobId) == "string" then
-			zones[jobId] = zone
+			zones[jobId] = zones[jobId] or {}
+			table.insert(zones[jobId], zone)
 		end
 	end
 	for _, jobId in Config.Contract.JobIds do
@@ -138,51 +157,47 @@ local function checkJobs(root: Instance, errors: { string })
 			table.insert(errors, `falta la JobZone de {jobId}`)
 		end
 	end
-	local function mustBeInside(tag: string)
+	for _, tag in { "JobClockIn", "FriesStation", "MaterialPickup", "MaterialDropoff", "GrassPatch" } do
 		for _, part in taggedUnder(root, tag) do
 			local jobId = part:GetAttribute("JobId")
-			local zone = if type(jobId) == "string" then zones[jobId] else nil
-			if not zone or not insideZone(part, zone) then
-				table.insert(errors, `{part:GetFullName()} ({tag}) no está dentro de la JobZone de su trabajo`)
+			if type(jobId) ~= "string" or not insideAny(part, zones[jobId]) then
+				report(part, `{part:GetFullName()} ({tag}) no está dentro de una JobZone de su JobId`)
 			end
 		end
 	end
-	for _, tag in { "JobClockIn", "FriesStation", "MaterialPickup", "MaterialDropoff", "GrassPatch" } do
-		mustBeInside(tag)
-	end
+	local minDistance = Config.Contract.MinPickupDropoffDistance
 	for _, pickup in taggedUnder(root, "MaterialPickup") do
 		for _, dropoff in taggedUnder(root, "MaterialDropoff") do
 			if pickup:IsA("BasePart") and dropoff:IsA("BasePart") then
 				local distance = (pickup.Position - dropoff.Position).Magnitude
-				if distance < Config.Contract.MinPickupDropoffDistance then
-					table.insert(
-						errors,
-						`{pickup.Name} y {dropoff.Name} están a {math.floor(distance)} studs (< {Config.Contract.MinPickupDropoffDistance})`
+				if distance < minDistance then
+					report(
+						pickup,
+						`{pickup.Name} y {dropoff.Name} están a {math.floor(distance)} studs (< {minDistance})`
 					)
 				end
 			end
 		end
 	end
 	local houses = root:FindFirstChild("Houses")
-	local houseZone = zones.HouseCleaning
 	for index = 1, Config.Contract.MinHouses do
 		local house = houses and houses:FindFirstChild(`House_{index}`)
 		local spots = house and house:FindFirstChild("DirtSpots")
 		if not house or not spots then
-			table.insert(errors, `falta Map.Houses.House_{index} con DirtSpots`)
+			report(house, `falta Map.Houses.House_{index} con DirtSpots`)
 			continue
 		end
 		local count = 0
 		for _, spot in spots:GetChildren() do
 			if spot:IsA("BasePart") and string.match(spot.Name, "^Spot_%d+$") then
 				count += 1
-				if houseZone and not insideZone(spot, houseZone) then
-					table.insert(errors, `{spot:GetFullName()} no está dentro de la JobZone de HouseCleaning`)
+				if not insideAny(spot, zones.HouseCleaning) then
+					report(spot, `{spot:GetFullName()} no está dentro de la JobZone de HouseCleaning`)
 				end
 			end
 		end
 		if count < Config.Contract.MinDirtSpots then
-			table.insert(errors, `{house:GetFullName()} tiene {count} manchas (mínimo {Config.Contract.MinDirtSpots})`)
+			report(house, `{house:GetFullName()} tiene {count} manchas (mínimo {Config.Contract.MinDirtSpots})`)
 		end
 	end
 end
@@ -207,7 +222,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 	end
 	checkLots(root, errors)
 	checkPlots(root, kept, errors)
-	checkJobs(root, errors)
+	checkJobs(root, kept, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

@@ -20,7 +20,7 @@ local NotifyService = require(script.Parent.Parent.Services.NotifyService)
 local FastFoodJob = {}
 
 local JOB_ID = "FastFood"
-local MINIGAME = "Fries"
+local MINIGAME = FriesLogic.Type
 local Fries = JobsConfig.FastFood
 local Balance = JobsConfig.Balance.FastFood
 
@@ -28,16 +28,12 @@ type State = { fries: { FriesLogic.Fry }, caught: { [number]: boolean } }
 
 local states: { [string]: State } = {}
 local random = Random.new()
-local station: BasePart? = nil
-
-local function nearStation(player: Player): boolean
-	local part = station
-	return part ~= nil and JobService.distanceTo(player, part) <= JobsConfig.Common.MaxTaskDistance
-end
+-- Todas las FriesStation (normalmente una; admite más si se añaden a mano).
+local stations: { BasePart } = {}
 
 local function onAction(_player: Player, session: SessionManager.Session, action: string, payload: unknown)
 	local state = states[session.id]
-	if not state or action ~= "Catch" or type(payload) ~= "table" then
+	if not state or action ~= FriesLogic.Actions.Catch or type(payload) ~= "table" then
 		return
 	end
 	local raw = payload :: { [string]: unknown }
@@ -66,13 +62,15 @@ local function onEnd(player: Player, session: SessionManager.Session, reason: Se
 	local score = FriesLogic.score(state.fries, state.caught)
 	local money = FriesLogic.pay(Balance.payPerTask, score.accuracy, Fries.MinAccuracy)
 	local percent = math.floor(score.accuracy * 100)
+	-- `paid` es lo cobrado de verdad (tras el tope por hora), que es lo que muestra la UI.
+	local paid = 0
 	if money > 0 then
-		JobService.pay(player, JOB_ID, money, math.floor(Balance.famePerTask * score.accuracy))
+		paid = JobService.pay(player, JOB_ID, money, math.floor(Balance.famePerTask * score.accuracy))
 		JobService.markTask(player)
 	else
 		NotifyService.send(player, "Warning", string.format(Texts.Jobs.FriesResult, percent, Texts.Jobs.FriesLow))
 	end
-	SessionManager.send(player, MINIGAME, "Result", { accuracy = score.accuracy, paid = money })
+	SessionManager.send(player, MINIGAME, FriesLogic.Events.Result, { accuracy = score.accuracy, paid = paid })
 end
 
 function FastFoodJob.init()
@@ -81,8 +79,13 @@ function FastFoodJob.init()
 			if not JobService.isOnShift(player, JOB_ID) then
 				return false, "NoShift"
 			end
-			if not nearStation(player) then
+			local station = JobService.nearest(player, stations)
+			if not station or JobService.distanceTo(player, station) > JobsConfig.Common.MaxTaskDistance then
 				return false, "TooFar"
+			end
+			-- Validación común (turno, distancia y cooldown global entre tareas).
+			if not JobService.checkTask(player, JOB_ID, station) then
+				return false, "Cooldown"
 			end
 			return true, nil
 		end,
@@ -113,10 +116,7 @@ function FastFoodJob.init()
 end
 
 function FastFoodJob.onClockIn(player: Player)
-	local part = station
-	if part then
-		JobService.setTargets(player, JOB_ID, { part })
-	end
+	JobService.setTargets(player, JOB_ID, stations)
 end
 
 function FastFoodJob.onClockOut(player: Player, _reason: string)
@@ -127,11 +127,17 @@ function FastFoodJob.onClockOut(player: Player, _reason: string)
 	JobService.setTargets(player, JOB_ID, {})
 end
 
+-- Sin efecto en este trabajo (contrato de JobService.JobModule).
+function FastFoodJob.onLeftZone(_player: Player) end
+
+-- Sin efecto en este trabajo (contrato de JobService.JobModule).
+function FastFoodJob.onPlayerRemoving(_player: Player) end
+
 function FastFoodJob.start()
 	for _, part in CollectionService:GetTagged("FriesStation") do
 		if part:IsA("BasePart") then
-			station = part
-			local prompt = JobService.createPrompt(part, Texts.Jobs.FriesStart, Texts.Jobs.Names[JOB_ID], 0)
+			table.insert(stations, part)
+			local prompt = JobService.createPrompt(part, Texts.Jobs.FriesStart, JobService.jobName(JOB_ID), 0)
 			prompt.Triggered:Connect(function(player: Player)
 				local _, reason = SessionManager.startSession(player, MINIGAME)
 				if reason then

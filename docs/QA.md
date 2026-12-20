@@ -1,7 +1,25 @@
-# QA — Fase actual: 3 (Parcelas y estudio)
+# QA — Fase actual: 4 (Trabajos)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 4 — Trabajos
+Barra de comandos del **servidor** durante el Play: `S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`.
+- [ ] Al sur de la avenida hay 4 locales sobre los solares verdes: un restaurante rojo con frente de cristal (COMIDA RÁPIDA), una obra vallada en naranja con pilas de tablones y un andamio (OBRA), un parque con 12 parches de césped, árboles y bancos (JARDINERÍA) y 3 casas blancas sin techo (LIMPIEZA DE CASAS). Cada local tiene un bloque verde de neón para fichar y nada tapa las puertas.
+- [ ] Acercarse al bloque verde → sale «Fichar entrada/salida» → al usarlo aparece «Has fichado en …» y el atributo `ActiveJob` del jugador cambia. Volver a usarlo → «Has fichado la salida».
+- [ ] Fichado en un trabajo, usar el bloque de otro → aviso «Ya estás fichado en …» y no cambia de trabajo.
+- [ ] Dentro de cualquier local (y en tu estudio) el atributo `InSafeZone` del jugador es `true`; en la calle es `false`.
+- [ ] Salir caminando del solar durante más de 10 s → aviso de fichaje automático de salida. Volver antes de 10 s → sigue fichado.
+- [ ] **Comida rápida**: fichar y usar la estación amarilla «Echar papas» → se abre el minijuego. Mover la bolsa con A/D, con las flechas o tocando/clicando un carril. La bolsa se aplasta al atrapar y las papas falladas rebotan. Al terminar se ve la precisión y llega el pago («+N de dinero y +M de fama»; máximo 50 por turno). Las papas marrones (quemadas) restan.
+- [ ] Comida rápida: con menos del 40 % de precisión no se cobra. Repetir antes de 15 s → «Espera un poco antes de repetir». Usar la estación sin fichar → «Primero ficha la entrada en este trabajo».
+- [ ] **Obra**: al fichar se resaltan en amarillo los puntos azules. Recoger material → aparece un tablón delante del personaje, `CarryingMaterial = true` y se resalta un punto naranja. Entregarlo en ese punto → pago de 12. Salir del solar con el material en la mano → se cae al instante. Entregarlo en el otro punto naranja → «Esa no es tu tarea».
+- [ ] Obra: con el material en la mano, morir o fichar la salida → el tablón desaparece y aparece «Se te ha caído el material». Teletransportarse con el material (en el servidor: `P.Character:PivotTo(<CFrame del punto naranja>)`) y entregar al instante → «Demasiado rápido…» y no hay pago.
+- [ ] **Jardinería**: al fichar se resalta un parche. Mantener pulsado «Cortar césped» 2 s → el parche baja y amarillea, llega el pago y se resalta otro. Cortar un parche no resaltado → «Esa no es tu tarea». Pasado 1–1,5 min el parche vuelve a crecer.
+- [ ] **Limpieza**: al fichar sale «Te toca la casa N: limpia las 5 manchas en 120 s» y aparecen 5 manchas oscuras resaltadas en esa casa. Mantener pulsado «Limpiar» en cada una → desaparece. Al limpiar las 5 → «¡Casa limpia!» y pago de 56. Luego se asigna otra casa libre.
+- [ ] Limpieza: fichar la salida a medias → se cobran solo las manchas limpias (6 cada una). Dejar pasar 120 s → «Se acabó el tiempo» y cobra solo las hechas.
+- [ ] Tope por hora: `require(S.JobService).pay(P, "Gardening", 5000, 0)` → solo concede hasta 4000; repetirlo → aviso de tope en el trabajo.
+- [ ] Test → Clients and Servers con 2 jugadores en Limpieza: cada uno recibe una casa distinta y solo ve resaltadas sus manchas.
+- [ ] Parar el Play: sin errores rojos en Output; `[MapBuilder] mapa generado` con menos de 6000 Parts.
+
 ### Fase 3 — Parcelas y estudio
 - [ ] Vista previa (`MapBuilder.preview()`) o Play: en los 16 solares morados hay un estudio con muros, puerta hacia la calle, franja de neón, mesa de mezclas con pantalla, rack de 8 slots al fondo, sofá de 2 asientos y una mesita de cristal (LeanStation).
 - [ ] Ningún mueble atraviesa un muro; se puede entrar y salir por la puerta sin atascarse. Los carteles `PARCELA N` se leen desde la calle (no los tapa el muro).

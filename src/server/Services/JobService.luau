@@ -16,11 +16,12 @@ local JobRemotes = require(Shared.Jobs.JobRemotes)
 local Net = require(Shared.Net.Net)
 local Signal = require(Shared.Util.Signal)
 local IncomeCaps = require(script.Parent.Parent.Data.IncomeCaps)
+local CharacterUtil = require(script.Parent.Parent.Util.CharacterUtil)
 local EconomyService = require(script.Parent.EconomyService)
 local FameService = require(script.Parent.FameService)
 local NotifyService = require(script.Parent.NotifyService)
 
-export type Shift = { jobId: string, startedAt: number, outsideSince: number?, lastTaskAt: number }
+export type Shift = { jobId: string, outsideSince: number?, lastTaskAt: number }
 
 -- Cada trabajo de src/server/Jobs. Boot los registra antes de init() (así no hay require circular).
 export type JobModule = {
@@ -28,6 +29,10 @@ export type JobModule = {
 	start: () -> (),
 	onClockIn: (player: Player) -> (),
 	onClockOut: (player: Player, reason: string) -> (),
+	-- Al salir de la JobZone (antes del fichaje automático de salida).
+	onLeftZone: (player: Player) -> (),
+	-- Al irse el jugador del juego, para limpiar su estado aunque no estuviera de turno.
+	onPlayerRemoving: (player: Player) -> (),
 }
 
 local JobService = {}
@@ -38,9 +43,14 @@ JobService.clockedOut = Signal.new() :: Signal.Signal<Player, string, string>
 local Common = JobsConfig.Common
 local shifts: { [Player]: Shift } = {}
 local modules: { [string]: JobModule } = {}
-local zones: { [string]: BasePart } = {}
+local zones: { [string]: { BasePart } } = {}
 local caps = IncomeCaps.new()
 local updateRemote: RemoteEvent? = nil
+
+-- Nombre visible de un trabajo (nunca el ID interno).
+function JobService.jobName(jobId: string): string
+	return Texts.Jobs.Names[jobId] or Texts.Jobs.UnknownJob
+end
 
 function JobService.register(jobId: string, module: JobModule)
 	modules[jobId] = module
@@ -62,30 +72,24 @@ function JobService.isOnShift(player: Player, jobId: string): boolean
 	return shift ~= nil and shift.jobId == jobId
 end
 
-function JobService.rootPart(player: Player): BasePart?
-	local character = player.Character
-	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.Health <= 0 then
-		return nil
-	end
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	return if root and root:IsA("BasePart") then root else nil
-end
+-- Helpers de personaje y volúmenes (en Util/CharacterUtil), expuestos aquí para los módulos de trabajo.
+JobService.rootPart = CharacterUtil.rootPart
+JobService.distanceTo = CharacterUtil.distanceTo
+JobService.insidePart = CharacterUtil.insidePart
+JobService.nearest = CharacterUtil.nearest
 
-function JobService.distanceTo(player: Player, target: BasePart): number
-	local root = JobService.rootPart(player)
-	return if root then (root.Position - target.Position).Magnitude else math.huge
-end
-
+-- Dentro de cualquiera de las JobZone del trabajo (puede haber varias si se añaden a mano).
 function JobService.inZone(player: Player, jobId: string): boolean
-	local zone = zones[jobId]
-	local root = JobService.rootPart(player)
-	if not zone or not root then
+	local root = CharacterUtil.rootPart(player)
+	if not root then
 		return false
 	end
-	local localPos = zone.CFrame:PointToObjectSpace(root.Position)
-	local half = zone.Size / 2
-	return math.abs(localPos.X) <= half.X and math.abs(localPos.Y) <= half.Y and math.abs(localPos.Z) <= half.Z
+	for _, zone in zones[jobId] or {} do
+		if CharacterUtil.insidePart(zone, root.Position) then
+			return true
+		end
+	end
+	return false
 end
 
 -- Validación común de una tarea: turno de ese trabajo, distancia al objetivo y cooldown global.
@@ -121,10 +125,12 @@ function JobService.pay(player: Player, jobId: string, money: number, fame: numb
 	local paid = if room > 0 then EconomyService.addMoney(player, room, reason) else 0
 	IncomeLedger.record(ledger, jobId, paid, IncomeCaps.now())
 	local fameGranted = if fame > 0 then FameService.addFame(player, fame, reason) else 0
-	local jobName = Texts.Jobs.Names[jobId] or jobId
+	local jobName = JobService.jobName(jobId)
 	if paid > 0 or fameGranted > 0 then
 		NotifyService.send(player, "Success", string.format(Texts.Jobs.Paid, paid, fameGranted, jobName))
-	elseif money > 0 then
+	end
+	-- Tocaba cobrar dinero pero el tope lo dejó a 0: se avisa aunque haya habido fama.
+	if money >= 1 and paid == 0 then
 		NotifyService.send(player, "Warning", string.format(Texts.Jobs.CapReached, jobName))
 	end
 	return paid
@@ -145,11 +151,7 @@ function JobService.clockOut(player: Player, reason: string)
 	if reason == "LeftZone" then
 		NotifyService.send(player, "Warning", Texts.Jobs.LeftZone)
 	elseif reason == "Manual" then
-		NotifyService.send(
-			player,
-			"Info",
-			string.format(Texts.Jobs.ClockedOut, Texts.Jobs.Names[shift.jobId] or shift.jobId)
-		)
+		NotifyService.send(player, "Info", string.format(Texts.Jobs.ClockedOut, JobService.jobName(shift.jobId)))
 	end
 	JobService.clockedOut.fire(player, shift.jobId, reason)
 end
@@ -163,7 +165,7 @@ local function clockIn(player: Player, jobId: string)
 			NotifyService.send(
 				player,
 				"Warning",
-				string.format(Texts.Jobs.OtherJobActive, Texts.Jobs.Names[current.jobId] or current.jobId)
+				string.format(Texts.Jobs.OtherJobActive, JobService.jobName(current.jobId))
 			)
 		end
 		return
@@ -171,10 +173,10 @@ local function clockIn(player: Player, jobId: string)
 	if not JobService.inZone(player, jobId) then
 		return
 	end
-	shifts[player] = { jobId = jobId, startedAt = os.clock(), outsideSince = nil, lastTaskAt = 0 }
+	shifts[player] = { jobId = jobId, outsideSince = nil, lastTaskAt = 0 }
 	player:SetAttribute("ActiveJob", jobId)
 	JobService.send(player, JobRemotes.Events.ClockedIn, { jobId = jobId })
-	NotifyService.send(player, "Success", string.format(Texts.Jobs.ClockedIn, Texts.Jobs.Names[jobId] or jobId))
+	NotifyService.send(player, "Success", string.format(Texts.Jobs.ClockedIn, JobService.jobName(jobId)))
 	local module = modules[jobId]
 	if module then
 		module.onClockIn(player)
@@ -182,19 +184,21 @@ local function clockIn(player: Player, jobId: string)
 	JobService.clockedIn.fire(player, jobId)
 end
 
--- ProximityPrompt de servidor. `holdDuration` 0 = pulsación simple.
+-- ProximityPrompt de servidor. `holdDuration` 0 = pulsación simple. `lineOfSight` evita usarlo a
+-- través de muros (manchas dentro de casas, parches).
 function JobService.createPrompt(
 	part: BasePart,
 	actionText: string,
 	objectText: string,
-	holdDuration: number
+	holdDuration: number,
+	lineOfSight: boolean?
 ): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ActionText = actionText
 	prompt.ObjectText = objectText
 	prompt.HoldDuration = holdDuration
 	prompt.MaxActivationDistance = Common.PromptDistance
-	prompt.RequiresLineOfSight = false
+	prompt.RequiresLineOfSight = lineOfSight == true
 	prompt.Parent = part
 	return prompt
 end
@@ -206,6 +210,10 @@ local function checkZones()
 			shift.outsideSince = nil
 		elseif not shift.outsideSince then
 			shift.outsideSince = now
+			local module = modules[shift.jobId]
+			if module then
+				module.onLeftZone(player)
+			end
 		elseif now - shift.outsideSince > Common.ClockOutAfterOutsideSeconds then
 			JobService.clockOut(player, "LeftZone")
 		end
@@ -224,13 +232,14 @@ function JobService.start()
 	for _, zone in CollectionService:GetTagged("JobZone") do
 		local jobId = zone:GetAttribute("JobId")
 		if zone:IsA("BasePart") and type(jobId) == "string" then
-			zones[jobId] = zone
+			zones[jobId] = zones[jobId] or {}
+			table.insert(zones[jobId], zone)
 		end
 	end
 	for _, clock in CollectionService:GetTagged("JobClockIn") do
 		local jobId = clock:GetAttribute("JobId")
 		if clock:IsA("BasePart") and type(jobId) == "string" then
-			local prompt = JobService.createPrompt(clock, Texts.Jobs.ClockIn, Texts.Jobs.Names[jobId] or jobId, 0)
+			local prompt = JobService.createPrompt(clock, Texts.Jobs.ClockIn, JobService.jobName(jobId), 0)
 			prompt.Triggered:Connect(function(player: Player)
 				if JobService.distanceTo(player, clock) <= Common.MaxTaskDistance then
 					clockIn(player, jobId)
@@ -268,6 +277,9 @@ function JobService.start()
 	end
 	Players.PlayerRemoving:Connect(function(player: Player)
 		JobService.clockOut(player, "Left")
+		for _, module in modules do
+			module.onPlayerRemoving(player)
+		end
 	end)
 	task.spawn(function()
 		while true do

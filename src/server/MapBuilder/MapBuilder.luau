@@ -65,6 +65,13 @@ function MapBuilder.build(): BuildReport
 	for _, message in JobSiteLayout.validate(Config) do
 		table.insert(layoutErrors, message)
 	end
+	-- Presupuesto estimado antes de construir (ciudad + parcelas + locales); build() cuenta luego las reales.
+	local estimate = LayoutMath.estimateParts(Config)
+		+ Config.Contract.PlotCount * PlotLayout.partsPerPlot(Config)
+		+ JobSiteLayout.partsEstimate(Config)
+	if estimate > Config.PartBudget then
+		table.insert(layoutErrors, `presupuesto de Parts estimado superado: {estimate} > {Config.PartBudget}`)
+	end
 	if #layoutErrors > 0 then
 		fail("MapLayoutConfig no es válido", layoutErrors)
 	end

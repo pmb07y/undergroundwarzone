@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local MapConfig = require(Shared.Config.MapLayoutConfig)
+local UiConfig = require(Shared.Config.Ui)
 local JobRemotes = require(Shared.Jobs.JobRemotes)
 local Signal = require(Shared.Util.Signal)
 
@@ -31,7 +32,7 @@ local function highlight(target: Instance)
 	effect.Name = "JobTarget"
 	effect.FillColor = Color3.fromRGB(color.r, color.g, color.b)
 	effect.OutlineColor = effect.FillColor
-	effect.FillTransparency = 0.5
+	effect.FillTransparency = UiConfig.JobHighlight.fillTransparency
 	effect.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	effect.Adornee = target
 	effect.Parent = target

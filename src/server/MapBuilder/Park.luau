@@ -15,7 +15,7 @@ local Park = {}
 
 local FLOOR = Config.Heights.lotTop
 
-function Park.build(model: Model, lot: Config.Lot, _folders: { [string]: Instance })
+function Park.build(model: Model, lot: Config.Lot)
 	local cfg = Config.Gardening
 	LotParts.box(
 		model,
