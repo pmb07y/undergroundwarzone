@@ -8,23 +8,20 @@ local Ui = {
 	JobHighlight = { fillTransparency = 0.5 },
 	-- Catálogo de la tienda (UI mínima; la Fase 8 le da estilo).
 	Shop = {
-		panelSize = { x = 0.42, y = 0.6 },
-		rowHeight = 56,
-		padding = 8,
-		titleHeight = 32,
-		-- Anchos (escala): botón de cada fila, botón cerrar y columna de texto; alto del nombre en la fila.
-		buttonWidth = 0.28,
+		displayOrder = 4,
+		-- Panel (escala de pantalla y tope en px), alto de fila y de las pestañas (px).
+		panelSize = { x = 0.46, y = 0.64 },
+		maxSize = { x = 620, y = 640 },
+		rowHeight = 64,
+		tabHeight = 40,
+		-- Ancho (escala de la fila) del botón de cada artículo y de la columna de texto.
+		buttonWidth = 0.3,
+		textWidth = 0.64,
+		-- Alto del nombre en la fila (escala) y ancho del botón cerrar (escala del panel).
+		nameHeight = 0.5,
 		closeWidth = 0.25,
-		textWidth = 0.6,
-		nameHeight = 0.55,
-		panelColor = { r = 22, g = 18, b = 30 },
-		rowColor = { r = 40, g = 34, b = 52 },
-		buttonColor = { r = 170, g = 60, b = 255 },
-		disabledColor = { r = 70, g = 70, b = 80 },
-		textColor = { r = 255, g = 255, b = 255 },
-		mutedColor = { r = 190, g = 180, b = 210 },
-		-- Se cierra solo al alejarse más de esto (studs) del mostrador.
-		closeDistance = 20,
+		-- Se cierra solo al alejarse más de esto (studs) de todos los mostradores.
+		closeDistance = 26,
 		closeCheckSeconds = 1,
 	},
 	-- Minijuego de servir la bebida.
@@ -47,6 +44,75 @@ local Ui = {
 			result = { x = 0.3, y = 0.4, w = 0.4, h = 0.15 },
 			cancel = { w = 0.3, h = 0.07 },
 		},
+	},
+	-- Paneles de los minijuegos: por encima del HUD, los paneles y la tienda (Fase 8).
+	MinigameDisplayOrder = 6,
+	-- Notificaciones (Fase 8): px y segundos.
+	Toasts = {
+		displayOrder = 7,
+		margin = 12,
+		width = 320,
+		gap = 6,
+		lineGap = 2,
+		max = 4,
+		fadeSeconds = 0.4,
+	},
+	-- Ventanas (estudio, trabajo, mapa): escala de pantalla y tope en px.
+	Window = {
+		displayOrder = 3,
+		width = 0.42,
+		height = 0.6,
+		maxWidth = 560,
+		maxHeight = 620,
+		scrollBar = 6,
+		-- Ancho del botón "Cerrar" respecto a su alto.
+		closeWidthRatio = 2.4,
+	},
+	-- Panel de trabajo (abajo a la derecha, encima del minimapa): px.
+	JobPanel = {
+		displayOrder = 2,
+		margin = 12,
+		-- Centro vertical (escala de pantalla): encima del minimapa, sin salirse en móvil.
+		verticalPosition = 0.45,
+		width = 300,
+	},
+	-- Minimapa (abajo a la derecha): ancho en px; el alto sigue la proporción del suelo del mapa.
+	Minimap = {
+		displayOrder = 1,
+		margin = 12,
+		width = 300,
+		touchWidth = 200,
+		touchBottomMargin = 170,
+		-- Tamaño del punto del jugador (studs del mapa) y su radio (px).
+		dotStuds = 14,
+		dotRadius = 99,
+		-- Margen extra (px) de las etiquetas sobre su solar.
+		labelExtra = 40,
+		updateSeconds = 0.25,
+	},
+	-- Pantalla de reseteo.
+	ResetScreen = {
+		displayOrder = 10,
+		width = 460,
+		shadeTransparency = 0.25,
+	},
+	-- Menú en fila abajo en el centro: px.
+	Menu = {
+		displayOrder = 1,
+		margin = 12,
+		buttonWidth = 130,
+	},
+	-- HUD (Fase 8): offsets en px.
+	Hud = {
+		displayOrder = 1,
+		margin = 12,
+		gap = 4,
+		statsWidth = 260,
+		zoneWidth = 220,
+		zoneHeight = 36,
+		warningWidth = 520,
+		bigText = 22,
+		tickSeconds = 0.5,
 	},
 	-- Mezcla con EQ (Fase 7).
 	Mixing = {

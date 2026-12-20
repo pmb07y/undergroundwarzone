@@ -15,6 +15,8 @@ local JobRemotes = {
 		ClockedOut = "ClockedOut",
 		-- { jobId, targets = { BasePart } }: objetivos actuales del jugador (vacío = ninguno).
 		Targets = "Targets",
+		-- { jobId, earned, cap }: dinero ganado en la última hora en ese trabajo y su tope (panel).
+		Progress = "Progress",
 	},
 }
 

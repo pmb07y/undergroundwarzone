@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlayerAttributes = require(Shared.Config.PlayerAttributes)
 local GpusConfig = require(Shared.Config.Gpus)
 local RanksConfig = require(Shared.Config.Ranks)
 local StudioConfig = require(Shared.Config.Studio)
@@ -30,10 +31,10 @@ local bonuses: { [Player]: Bonus } = {}
 local lastTick: { [Player]: number } = {}
 
 local ATTRIBUTES = {
-	Paused = "GpusPaused",
-	Net = "PassiveNetPerMinute",
-	Bonus = "PassiveBonus",
-	BonusEndsAt = "PassiveBonusEndsAt",
+	Paused = PlayerAttributes.GpusPaused,
+	Net = PlayerAttributes.PassiveNet,
+	Bonus = PlayerAttributes.PassiveBonus,
+	BonusEndsAt = PlayerAttributes.PassiveBonusEndsAt,
 }
 
 -- Bonificación temporal sobre el ingreso (p. ej. +15 % tras una buena mezcla). No se acumula:

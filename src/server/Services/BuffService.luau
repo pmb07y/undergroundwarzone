@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlayerAttributes = require(Shared.Config.PlayerAttributes)
 local BuffLogic = require(Shared.Minigames.BuffLogic)
 local Signal = require(Shared.Util.Signal)
 
@@ -22,9 +23,9 @@ local function setAttributes(player: Player, buffId: string, buff: BuffLogic.Buf
 	if player.Parent == nil then
 		return
 	end
-	player:SetAttribute(`Buff_{buffId}`, if buff then buff.multiplier else nil)
+	player:SetAttribute(PlayerAttributes.BuffPrefix .. buffId, if buff then buff.multiplier else nil)
 	local endsAt = if buff then workspace:GetServerTimeNow() + (buff.expiresAt - os.clock()) else nil
-	player:SetAttribute(`Buff_{buffId}_EndsAt`, endsAt)
+	player:SetAttribute(PlayerAttributes.BuffPrefix .. buffId .. PlayerAttributes.BuffEndsAtSuffix, endsAt)
 end
 
 local function expire(player: Player, buffId: string)

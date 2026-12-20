@@ -115,6 +115,7 @@ local function run(params: Params)
 
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "MixingMinigame"
+	screen.DisplayOrder = UiConfig.MinigameDisplayOrder
 	screen.ResetOnSpawn = false
 	gui = screen
 	local panel = Instance.new("Frame")

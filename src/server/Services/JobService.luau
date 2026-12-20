@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local JobsConfig = require(Shared.Config.Jobs)
+local PlayerAttributes = require(Shared.Config.PlayerAttributes)
 local StudioConfig = require(Shared.Config.Studio)
 local Texts = require(Shared.Config.Texts)
 local IncomeLedger = require(Shared.Economy.IncomeLedger)
@@ -17,6 +18,7 @@ local Net = require(Shared.Net.Net)
 local Signal = require(Shared.Util.Signal)
 local IncomeCaps = require(script.Parent.Parent.Data.IncomeCaps)
 local CharacterUtil = require(script.Parent.Parent.Util.CharacterUtil)
+local JobPrompt = require(script.Parent.Parent.Jobs.JobPrompt)
 local EconomyService = require(script.Parent.EconomyService)
 local FameService = require(script.Parent.FameService)
 local NotifyService = require(script.Parent.NotifyService)
@@ -116,6 +118,16 @@ function JobService.setTargets(player: Player, jobId: string, targets: { BasePar
 	JobService.send(player, JobRemotes.Events.Targets, { jobId = jobId, targets = targets })
 end
 
+-- Progreso para el panel de trabajo (Fase 8): dinero ganado en la última hora en este trabajo y su tope.
+local function sendProgress(player: Player, jobId: string, paid: number)
+	local earned = IncomeLedger.total(caps.ledgerFor(player.UserId), jobId, IncomeCaps.now())
+	JobService.send(
+		player,
+		JobRemotes.Events.Progress,
+		{ jobId = jobId, earned = earned, cap = JobsConfig.Balance[jobId].hourlyCap, paid = paid }
+	)
+end
+
 -- Paga dinero (con el tope por hora del trabajo) y fama, y avisa al jugador. Devuelve el dinero pagado.
 function JobService.pay(player: Player, jobId: string, money: number, fame: number): number
 	local cap = JobsConfig.Balance[jobId].hourlyCap
@@ -133,6 +145,7 @@ function JobService.pay(player: Player, jobId: string, money: number, fame: numb
 	if money >= 1 and paid == 0 then
 		NotifyService.send(player, "Warning", string.format(Texts.Jobs.CapReached, jobName))
 	end
+	sendProgress(player, jobId, paid)
 	return paid
 end
 
@@ -142,7 +155,7 @@ function JobService.clockOut(player: Player, reason: string)
 		return
 	end
 	shifts[player] = nil
-	player:SetAttribute("ActiveJob", nil)
+	player:SetAttribute(PlayerAttributes.ActiveJob, nil)
 	local module = modules[shift.jobId]
 	if module then
 		module.onClockOut(player, reason)
@@ -174,8 +187,9 @@ local function clockIn(player: Player, jobId: string)
 		return
 	end
 	shifts[player] = { jobId = jobId, outsideSince = nil, lastTaskAt = 0 }
-	player:SetAttribute("ActiveJob", jobId)
+	player:SetAttribute(PlayerAttributes.ActiveJob, jobId)
 	JobService.send(player, JobRemotes.Events.ClockedIn, { jobId = jobId })
+	sendProgress(player, jobId, 0)
 	NotifyService.send(player, "Success", string.format(Texts.Jobs.ClockedIn, JobService.jobName(jobId)))
 	local module = modules[jobId]
 	if module then
@@ -186,22 +200,8 @@ end
 
 -- ProximityPrompt de servidor. `holdDuration` 0 = pulsación simple. `lineOfSight` evita usarlo a
 -- través de muros (manchas dentro de casas, parches).
-function JobService.createPrompt(
-	part: BasePart,
-	actionText: string,
-	objectText: string,
-	holdDuration: number,
-	lineOfSight: boolean?
-): ProximityPrompt
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = actionText
-	prompt.ObjectText = objectText
-	prompt.HoldDuration = holdDuration
-	prompt.MaxActivationDistance = Common.PromptDistance
-	prompt.RequiresLineOfSight = lineOfSight == true
-	prompt.Parent = part
-	return prompt
-end
+-- Prompt estándar de las tareas (ver Jobs/JobPrompt).
+JobService.createPrompt = JobPrompt.create
 
 local function checkZones()
 	local now = os.clock()
