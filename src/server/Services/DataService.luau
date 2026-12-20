@@ -188,6 +188,11 @@ local function onClose()
 	end
 end
 
+-- ¿Se está cerrando el servidor? (las salidas de BindToClose no son decisión del jugador)
+function DataService.isShuttingDown(): boolean
+	return shuttingDown
+end
+
 -- Datos cargados del jugador, o nil si aún no están. Solo lectura: para cambiar algo usa update().
 function DataService.get(player: Player): PlayerData?
 	local session = sessions[player]

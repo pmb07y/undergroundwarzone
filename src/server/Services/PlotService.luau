@@ -156,12 +156,15 @@ end
 -- Vacía la parcela del jugador y le reasigna una limpia (otra si hay libre). Lo usa el reseteo total.
 -- IMPORTANTE: quien llama debe borrar ANTES los datos (GPUs, mejoras): al asignar la parcela nueva se
 -- dibuja lo que haya en los datos. Los visuales de la vieja se borran al liberarla.
-function PlotService.resetPlot(player: Player)
+-- `teleport` = false si el personaje está muerto: al reaparecer ya se le lleva a la parcela nueva.
+function PlotService.resetPlot(player: Player, teleport: boolean?)
 	local previous = plotOf[player]
 	release(player)
 	assign(player, previous)
 	NotifyService.send(player, "Danger", Texts.Studio.PlotReset)
-	task.spawn(PlotService.teleportHome, player)
+	if teleport ~= false then
+		task.spawn(PlotService.teleportHome, player)
+	end
 end
 
 local function onPlayerAdded(player: Player)

@@ -48,6 +48,15 @@ function PassiveIncomeService.setBonus(player: Player, fraction: number, seconds
 	player:SetAttribute(ATTRIBUTES.BonusEndsAt, workspace:GetServerTimeNow() + seconds)
 end
 
+-- Quita la bonificación activa (reseteo total, Fase 6).
+function PassiveIncomeService.clearBonus(player: Player)
+	bonuses[player] = nil
+	if player.Parent ~= nil then
+		player:SetAttribute(ATTRIBUTES.Bonus, nil)
+		player:SetAttribute(ATTRIBUTES.BonusEndsAt, nil)
+	end
+end
+
 function PassiveIncomeService.getBonus(player: Player): number
 	local bonus = bonuses[player]
 	if bonus and bonus.expiresAt > os.clock() then

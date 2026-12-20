@@ -173,6 +173,17 @@ Config.SignStyle = {
 	material = "SmoothPlastic",
 }
 
+-- Marca "ZONA SEGURA" en el suelo, junto al borde frontal de cada solar seguro (parcelas y trabajos).
+-- Es una placa fina sin colisión con el texto encima; el borde de neón del solar ya marca el límite.
+Config.SafeZoneMark = {
+	size = v3(14, 0.1, 3),
+	-- Distancia desde el borde frontal del solar hacia dentro (centro de la placa).
+	inset = 2,
+	color = rgb(80, 220, 120),
+	material = "Neon",
+	transparency = 0.6,
+}
+
 Config.StreetSigns = {
 	{ name = "PvpSign_West", center = v2(-50, -20), facing = "W" },
 	{ name = "PvpSign_East", center = v2(50, 20), facing = "E" },
