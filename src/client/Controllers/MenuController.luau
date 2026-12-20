@@ -1,7 +1,7 @@
 --!strict
 -- Botones del menú (Fase 8), en fila abajo en el centro (lejos del joystick y del botón de saltar):
--- Estudio y Mapa. Atajos: B / botón Y del mando (estudio) y M / cruceta arriba (mapa; el botón X es el
--- de los ProximityPrompt). En pantallas táctiles los botones son más grandes.
+-- Estudio, Mapa y Al estudio. Atajos: B / botón Y (estudio), M / cruceta arriba (mapa; el botón X es
+-- el de los ProximityPrompt) y H / cruceta abajo (volver al estudio). En táctil, botones más grandes.
 
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -12,6 +12,7 @@ local Theme = require(Shared.Config.Theme)
 local UiConfig = require(Shared.Config.Ui)
 local Widgets = require(script.Parent.Parent.Ui.Widgets)
 local MapController = require(script.Parent.MapController)
+local RescueController = require(script.Parent.RescueController)
 local StudioPanelController = require(script.Parent.StudioPanelController)
 
 local MenuController = {}
@@ -32,6 +33,12 @@ local ENTRIES: { Entry } = {
 		text = Texts.Menu.Map,
 		keys = { Enum.KeyCode.M, Enum.KeyCode.DPadUp },
 		action = MapController.toggle,
+	},
+	{
+		name = "MenuHome",
+		text = Texts.Menu.Home,
+		keys = { Enum.KeyCode.H, Enum.KeyCode.DPadDown },
+		action = RescueController.requestHome,
 	},
 }
 

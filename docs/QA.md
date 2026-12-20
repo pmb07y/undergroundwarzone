@@ -1,7 +1,42 @@
-# QA — Fase actual: 8 (Interfaz)
+# QA — Fase actual: 9 (Pulido y plan de prueba final)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 9 — Plan de prueba final (2+ jugadores)
+**Preparación.** En Studio: Test → Clients and Servers, con 2 jugadores (y con 16 para la última prueba). En la barra de comandos del **servidor**:
+- `S = game.ServerScriptService.Server.Services`
+- `P1, P2 = game.Players:GetPlayers()[1], game.Players:GetPlayers()[2]`
+- Dinero: `require(S.EconomyService).addMoney(P1, 50000, "Admin:Test")`
+- Rango 4: `require(S.DataService).update(P1, function(d) d.rank = 4 end)` (para rango 3, `d.rank = 3`)
+
+**PvP y zonas**
+- [ ] P1 y P2 en la calle: los golpes quitan vida. Si uno de los dos está en una parcela, un trabajo o la mesa de su estudio, no hay daño y sale «Zona segura».
+- [ ] Muerte en la calle con **rango 3** → reaparece en su estudio sin perder nada.
+- [ ] Muerte en la calle con **rango 4** → pantalla «RESETEO TOTAL», con dinero, fama y rango iniciales y el estudio vacío. Morir en zona segura con rango 4 no quita nada.
+- [ ] El botón **Reiniciar** del menú de Roblox (Esc → Reset) ya no mata: inicia «Volviendo a tu estudio en 5 s». Con daño reciente lo rechaza; si te golpean durante la espera, se cancela.
+- [ ] Caída fuera del mapa (barra del servidor: `P1.Character:PivotTo(CFrame.new(0, -60, 0))`) → «Te has caído del mapa: vuelves a tu estudio» y apareces en tu estudio, sin morir.
+- [ ] Caída con combate: P2 golpea a P1 (rango 4) en la calle y, antes de 15 s, P1 cae (mismo comando) → P1 muere y hay reseteo total (caer no sirve para huir).
+
+**Trabajos**
+- [ ] Comida rápida: papas a la bolsa, con pago según la precisión.
+- [ ] Obra: llevar material de la pila a la entrega.
+- [ ] Jardinería: cortar el césped marcado.
+- [ ] Limpieza: limpiar las manchas de la casa asignada.
+- [ ] En todos: el panel de trabajo muestra la tarea y lo ganado frente al tope; al llegar al tope sale el aviso y no se cobra más.
+
+**Minijuegos**
+- [ ] Papas (Comida rápida): se puede jugar con teclado, con el dedo y con mando.
+- [ ] Bebida: comprar, servir en la barra pública y en la del estudio, y comprobar los resultados y el buff en el HUD.
+- [ ] Mezcla: en tu mesa; la calidad sube al acercar las bandas; la fama sale ×buff si la bebida está activa, y con calidad ≥ 80 hay bonus pasivo.
+
+**Compras y desconexión**
+- [ ] Comprar ropa, una GPU y bebidas. Con 2 jugadores, el otro ve la ropa.
+- [ ] **Desconexión a mitad de una compra:** P1 pulsa «Comprar» y cierra el cliente justo después (o en la barra del servidor: `P1:Kick()` inmediatamente después del clic). Al volver a entrar, o tiene el artículo y se le ha cobrado, o no tiene ninguna de las dos cosas: nunca un cobro sin artículo.
+
+**Servidor lleno**
+- [ ] Con 16 jugadores (Clients and Servers, 16): todos reciben parcela y estudio (16 parcelas con dueño) y el juego va fluido. (Con *Max Players = 16* no puede entrar un 17.º; si se subiera el máximo, el 17.º vería el aviso de servidor lleno y jugaría sin estudio.)
+- [ ] Output sin errores rojos durante toda la prueba.
+
 ### Fase 8 — Interfaz
 Probar en PC y con el emulador de móvil de Studio (Test → Device). Si hay mando, también con él.
 - [ ] **HUD arriba a la izquierda:**

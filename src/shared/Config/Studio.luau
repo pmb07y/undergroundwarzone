@@ -16,6 +16,13 @@ local Studio = {
 	MaxTickIntervals = 2,
 	-- Decimales con los que se muestra el neto por minuto en el atributo PassiveNetPerMinute.
 	NetDisplayDecimals = 1,
+	-- Rescate (Fase 9). Caer por debajo de esta altura (studs) devuelve al estudio sin morir.
+	RescueHeight = -40,
+	RescueCheckSeconds = 1,
+	-- "Volver al estudio" (también el botón Reiniciar de Roblox): espera, cooldown y sin daño PvP en
+	-- los últimos Combat.CombatLogSeconds (así no sirve para huir de una pelea).
+	HomeDelaySeconds = 5,
+	HomeCooldownSeconds = 120,
 }
 
 return Studio

@@ -15,6 +15,7 @@ local NotifyService = require(Server.Services.NotifyService)
 local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
 local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
+local RescueService = require(Server.Services.RescueService)
 local ResetService = require(Server.Services.ResetService)
 local ShopService = require(Server.Services.ShopService)
 local StudioService = require(Server.Services.StudioService)
@@ -50,6 +51,7 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "ShopService", service = ShopService },
 	{ name = "CombatService", service = CombatService },
 	{ name = "ResetService", service = ResetService },
+	{ name = "RescueService", service = RescueService },
 	{ name = "JobService", service = JobService },
 	{ name = "DoubleCupMinigame", service = DoubleCupMinigame },
 	{ name = "MixingMinigame", service = MixingMinigame },

@@ -10,6 +10,7 @@ local MapController = require(Client.Controllers.MapController)
 local MenuController = require(Client.Controllers.MenuController)
 local MinigameController = require(Client.Controllers.MinigameController)
 local NotificationController = require(Client.Controllers.NotificationController)
+local RescueController = require(Client.Controllers.RescueController)
 local ResetScreenController = require(Client.Controllers.ResetScreenController)
 local ShopController = require(Client.Controllers.ShopController)
 local StudioPanelController = require(Client.Controllers.StudioPanelController)
@@ -28,6 +29,7 @@ local CONTROLLERS: { { name: string, controller: Controller } } = {
 	{ name = "ShopController", controller = ShopController },
 	{ name = "StudioPanelController", controller = StudioPanelController },
 	{ name = "MapController", controller = MapController },
+	{ name = "RescueController", controller = RescueController },
 	{ name = "MenuController", controller = MenuController },
 	{ name = "ResetScreenController", controller = ResetScreenController },
 	{ name = "MinigameController", controller = MinigameController },
