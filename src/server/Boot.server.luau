@@ -8,7 +8,10 @@ local DataService = require(Server.Services.DataService)
 local EconomyService = require(Server.Services.EconomyService)
 local FameService = require(Server.Services.FameService)
 local NotifyService = require(Server.Services.NotifyService)
+local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
+local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
+local StudioService = require(Server.Services.StudioService)
 local SessionManager = require(Server.Minigames.SessionManager)
 
 type Service = {
@@ -23,6 +26,9 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "EconomyService", service = EconomyService },
 	{ name = "FameService", service = FameService },
 	{ name = "RankService", service = RankService },
+	{ name = "PlotService", service = PlotService },
+	{ name = "StudioService", service = StudioService },
+	{ name = "PassiveIncomeService", service = PassiveIncomeService },
 	{ name = "SessionManager", service = SessionManager },
 }
 

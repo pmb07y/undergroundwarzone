@@ -32,6 +32,14 @@ export type KeptPiece = { instance: Instance, path: string }
 local MATERIALS: { [string]: Enum.Material } = {
 	Asphalt = Enum.Material.Asphalt,
 	Brick = Enum.Material.Brick,
+	CorrodedMetal = Enum.Material.CorrodedMetal,
+	DiamondPlate = Enum.Material.DiamondPlate,
+	Fabric = Enum.Material.Fabric,
+	Glass = Enum.Material.Glass,
+	Grass = Enum.Material.Grass,
+	Ground = Enum.Material.Ground,
+	LeafyGrass = Enum.Material.LeafyGrass,
+	Granite = Enum.Material.Granite,
 	Concrete = Enum.Material.Concrete,
 	Marble = Enum.Material.Marble,
 	Metal = Enum.Material.Metal,
@@ -41,6 +49,7 @@ local MATERIALS: { [string]: Enum.Material } = {
 	Slate = Enum.Material.Slate,
 	SmoothPlastic = Enum.Material.SmoothPlastic,
 	Wood = Enum.Material.Wood,
+	WoodPlanks = Enum.Material.WoodPlanks,
 }
 
 local FONTS: { [string]: Enum.Font } = {
