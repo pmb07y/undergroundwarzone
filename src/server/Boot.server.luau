@@ -21,6 +21,7 @@ local StudioService = require(Server.Services.StudioService)
 local ZoneService = require(Server.Services.ZoneService)
 local SessionManager = require(Server.Minigames.SessionManager)
 local DoubleCupMinigame = require(Server.Minigames.DoubleCupMinigame)
+local MixingMinigame = require(Server.Minigames.MixingMinigame)
 
 -- Trabajos: se registran en JobService antes de init() (JobService no los requiere: sin ciclos).
 JobService.register("FastFood", require(Server.Jobs.FastFoodJob))
@@ -51,6 +52,7 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "ResetService", service = ResetService },
 	{ name = "JobService", service = JobService },
 	{ name = "DoubleCupMinigame", service = DoubleCupMinigame },
+	{ name = "MixingMinigame", service = MixingMinigame },
 	{ name = "SessionManager", service = SessionManager },
 }
 

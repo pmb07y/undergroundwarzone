@@ -48,6 +48,41 @@ local Ui = {
 			cancel = { w = 0.3, h = 0.07 },
 		},
 	},
+	-- Mezcla con EQ (Fase 7).
+	Mixing = {
+		panelSize = { x = 0.5, y = 0.62 },
+		panelColor = { r = 22, g = 18, b = 30 },
+		trackColor = { r = 50, g = 42, b = 62 },
+		textColor = { r = 255, g = 255, b = 255 },
+		buttonColor = { r = 170, g = 60, b = 255 },
+		disabledColor = { r = 70, g = 64, b = 80 },
+		qualityColor = { r = 170, g = 60, b = 255 },
+		-- Color de la palanquilla por cercanía.
+		heatColors = {
+			Cold = { r = 230, g = 70, b = 70 },
+			Warm = { r = 240, g = 200, b = 60 },
+			Hot = { r = 70, g = 220, b = 120 },
+		} :: { [string]: { r: number, g: number, b: number } },
+		-- Suavizado de la barra de calidad (fracción por segundo hacia el valor recibido).
+		qualitySmoothing = 4,
+		resultSeconds = 2.5,
+		layout = {
+			textHeight = 0.07,
+			sliders = { x = 0.05, y = 0.2, w = 0.9, h = 0.5 },
+			-- Pistas: ancho (fracción de su columna) y alto; palanquilla: ancho (× pista) y alto.
+			trackWidth = 0.25,
+			trackHeight = 0.88,
+			knobWidth = 2.2,
+			knobHeight = 0.08,
+			-- Nombre de la banda bajo cada pista.
+			bandLabelY = 0.9,
+			bandLabelHeight = 0.1,
+			qualityBar = { x = 0.05, y = 0.76, w = 0.9, h = 0.05 },
+			finish = { x = 0.3, y = 0.85, w = 0.4, h = 0.1 },
+			cancel = { w = 0.2, h = 0.07 },
+			result = { x = 0.3, y = 0.4, w = 0.4, h = 0.15 },
+		},
+	},
 	-- Minijuego de las papas (FastFood).
 	Fries = {
 		-- Tamaño del panel (escala de pantalla) y de bolsa y papas (escala del panel).

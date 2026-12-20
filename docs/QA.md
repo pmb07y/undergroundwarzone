@@ -1,7 +1,18 @@
-# QA — Fase actual: 6 (Zonas, PvP y reseteo)
+# QA — Fase actual: 7 (Mezcla en el estudio)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 7 — Mezcla (EQ) en el estudio
+- [ ] En tu estudio, junto a la mesa de mezclas, aparece «Mezclar». Al pulsarlo se abre el panel con 5 palanquillas (Sub, Bass, Mid, High-Mid, Air), la barra de calidad y «Terminar mezcla».
+- [ ] La mesa del estudio de otro jugador no deja mezclar (sale un aviso). Lejos de tu mesa: «Acércate más».
+- [ ] Al arrastrar una palanquilla (ratón o dedo) cambia de color: rojo (lejos), amarillo (cerca) o verde (en su punto). La barra de calidad sube y baja suavemente y muestra múltiplos de 5.
+- [ ] «Terminar mezcla» antes de 20 s → «Sigue mezclando: puedes terminar en N s». Después de 20 s termina y aparece «Mezcla terminada: calidad X %. +Y de fama». La fama sube Y.
+- [ ] Con calidad ≥ 80 % → aviso «¡Buena mezcla! Ingresos pasivos +15 % durante 10 min» (atributo de bonificación en el jugador).
+- [ ] Con el buff de la bebida activo (Fase 5), el mensaje muestra «(bebida ×1.50)» y la fama es mayor.
+- [ ] Volver a mezclar enseguida → «Espera un poco antes de repetir» (3 min). Cancelar no da nada ni activa esa espera.
+- [ ] Dejar el panel abierto 150 s sin terminar → se cierra con «Se acabó el tiempo…» y sin fama. Alejarse de la mesa con el panel abierto lo cierra.
+- [ ] Sin errores rojos en Output.
+
 ### Fase 6 — Zonas, PvP y reseteo
 Probar con 2 jugadores (Test → Clients and Servers, 2 jugadores). Barra de comandos del **servidor**: `S` = `game.ServerScriptService.Server.Services`, `P1`/`P2` = `game.Players:GetPlayers()[1]`/`[2]`. Para subir de rango: `require(S.DataService).update(P1, function(d) d.rank = 4 end)`.
 - [ ] En la entrada de cada parcela y de cada trabajo hay una placa verde en el suelo que dice «ZONA SEGURA». La plaza y las calles tienen los carteles «CALLE · PvP».

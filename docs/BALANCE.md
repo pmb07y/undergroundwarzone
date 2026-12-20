@@ -43,6 +43,12 @@ La mezcla (Fase 7) es la fuente principal de fama. Si el jugador mezcla menos, t
 | 50 % | 1.18 h | 4.75 h | 23.82 h |
 | 0 % | 2.07 h | 8.52 h | — |
 
+## Aporte de la mezcla (Fase 7)
+
+- Fama por mezcla = 45 × calidad / 100; la simulación supone calidad 80 y una mezcla cada 3 min + 60 s (tope: 15 recompensadas/h).
+- La bebida multiplica esa fama hasta ×1.5 (no simulado: acorta las subidas de rango si el jugador la compra), siempre bajo el tope de fama por hora de Config/Economy.
+- Calidad ≥ 80: ingresos pasivos +15 % durante 10 min. Las comprobaciones de mantenimiento ya usan el mejor set con ese +15 %: en el endgame (rango 5) amplía el margen sobre el mantenimiento, pero no permite vivir solo de pasivos en rangos bajos.
+
 ## Comprobaciones
 
 | Comprobación | Resultado | Detalle |

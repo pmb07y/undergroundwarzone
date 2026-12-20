@@ -57,6 +57,30 @@ local Minigames = {
 		PassiveBonus = 0.15,
 		PassiveBonusMinutes = 10,
 		PassiveBonusQuality = 80,
+		-- Tope de mezclas recompensadas en la última hora (anti-granja; con el cooldown caben ~15).
+		MaxRewardedPerHour = 15,
+		RewardWindowSeconds = 3600,
+		-- "Terminar mezcla" solo tras este tiempo; pasada la duración máxima, se cierra sin recompensa.
+		MinSeconds = 20,
+		MaxSeconds = 150,
+		-- Feedback al cliente: como mucho estos por segundo (el cliente envía al mismo ritmo; el servidor
+		-- guarda siempre la última posición válida y agrupa el feedback que llegue antes de tiempo).
+		MaxUpdatesPerSecond = 5,
+		-- Objetivos secretos por banda, aleatorios en este rango (0–1), lejos de los extremos.
+		TargetMin = 0.12,
+		TargetMax = 0.88,
+		-- Posición inicial de las palanquillas: abajo del todo, lejos de cualquier objetivo, para que
+		-- terminar sin mezclar dé una calidad casi nula. Además hay que mover todas las bandas.
+		StartPosition = 0,
+		-- Puntuación por banda: 1 en el objetivo y 0 a esta distancia o más (lineal).
+		ZeroScoreDistance = 0.4,
+		-- Calidad redondeada a múltiplos de esto en el feedback y el resultado.
+		QualityStep = 5,
+		-- Cercanía por banda: "Hot" a ≤ HotDistance, "Warm" a ≤ WarmDistance, si no "Cold".
+		HotDistance = 0.06,
+		WarmDistance = 0.18,
+		-- Distancia máxima (studs) a la mesa de mezclas propia.
+		MaxDeskDistance = 12,
 	},
 }
 
