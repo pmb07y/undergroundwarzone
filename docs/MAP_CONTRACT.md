@@ -1,0 +1,53 @@
+# Contrato de mapa
+
+Qué **genera** `MapBuilder` y qué **esperan** los servicios. También es la especificación que debe
+cumplir cualquier modelo hecho a mano que sustituya a una pieza generada.
+
+- Raíz única: `workspace.Map` (Folder). Subcarpetas: `Streets`, `Plots`, `JobSites`, `Houses`, `Shops`, `SafeZones`, `Props`.
+- Los servicios encuentran todo **por nombre y tag**, nunca por posición. Toda la geometría sale de
+  `src/shared/Config/MapLayoutConfig.luau`.
+- Toda instancia generada lleva el atributo `Generated = true`. Las carpetas contenedoras llevan
+  `MapContainer = true` (no se borran enteras).
+- `MapBuilder.build()` termina validando este contrato y falla con un error claro si algo no cuadra.
+  Los tests de lune validan la parte pura del layout (solapes, calles, plaza, conteos, presupuesto).
+
+## Estado por fase
+
+| Elemento | Fase | Qué genera `MapBuilder` / cómo lo encuentra el código |
+|---|---|---|
+| Suelo | 0 | `Map.Streets.Ground` (Part). |
+| Límites | 0 | `Map.Props.Boundary_N/S/E/W` (Parts, muros altos en el borde del suelo). |
+| Calles y zona PvP | 0 | `Map.Streets.<Calle>` (Part con tag `Road`) y `Map.Streets.Sidewalk_<Calle>_1/2`. Sin zonas seguras: es la calle. |
+| Plaza (zona de encuentro) | 0 | `Map.Streets.Plaza` (Model, tag `MeetingZone`) con `Floor` y `Monument` (`Base`, `Pillar`). Es calle (PvP). |
+| Pasos de cebra | 0 | `Map.Streets.Crosswalk_*` (Model con `Stripe_N`). |
+| Farolas | 0 | `Map.Streets.StreetLights.StreetLight_<Calle>_<N>` (Model, tag `StreetLight`) con `Pole`, `Arm` y `Lamp` (con `PointLight`). |
+| Spawn de calle | 0 | `Map.Streets.StreetSpawn_1` (`SpawnLocation`, tag `StreetSpawn`, `Neutral = true`). Mínimo 1. |
+| Carteles PvP | 0 | `Map.Streets.PvpSign_*` (Model, tag `Sign`) con texto "CALLE · PvP". |
+| Solares reservados | 0 | `Map.<Carpeta>.Lot_<id>` (Model, tag `ReservedLot`) con `Slab` y `Border_N/S/E/W`. Atributos: `LotType` (`Plot`/`Job`/`Shop`), `LotId`, `PlotIndex` (parcelas) o `JobId` (trabajos). 16 `Plot` en `Map.Plots`, 4 `Job` en `Map.JobSites` (uno por `JobId`) y 1 `Shop` en `Map.Shops` (dentro de la plaza). |
+| Carteles de solar | 0 | `Map.<Carpeta>.Sign_<id>` (Model, tag `Sign`, atributo `LotId`) con `Board.Display.Title` y `Board.Display.Subtitle` (TextLabel). |
+| Iluminación | 0 | Propiedades de `Lighting` y `Lighting.Atmosphere`, `Lighting.Bloom`, `Lighting.ColorCorrection` (con `Generated = true`). |
+| Parcelas (zona segura) | 3 | `workspace.Map.Plots.Plot_1..16` (Model) con `Bounds`, `Spawn`, `MixingDesk`, `GpuSlots/Slot_N`, `LeanStation`, puerta y cartel. *Pendiente.* |
+| Zonas seguras extra | 6 | Parts con tag `SafeZone` (invisibles, CanCollide false). *Pendiente.* |
+| Zonas de trabajo | 4 | Parts con tag `JobZone` y atributo `JobId`; `JobClockIn` dentro. *Pendiente.* |
+| FastFood / Construction / Gardening / HouseCleaning | 4 | `FriesStation`, `MaterialPickup`/`MaterialDropoff` (≥ 40 studs, mín. 2+2), ≥ 8 `GrassPatch`, `workspace.Map.Houses.House_1..3` con `DirtSpots/Spot_N` (≥ 6). *Pendiente.* |
+| Tienda y LeanStation pública | 5 | Parts con tag `ShopCounter` + `ShopId` (`Clothes`, `Tech`, `Drinks`) y `LeanStation` en la plaza. *Pendiente.* |
+
+## Tags requeridos (validados por `build()`)
+
+Definidos en `MapLayoutConfig.Contract.RequiredTags`:
+
+| Tag | Mínimo |
+|---|---|
+| `StreetSpawn` | 1 (y debe ser `SpawnLocation`) |
+| `ReservedLot` | 21 |
+| `StreetLight` | 1 |
+
+## Sustituir una pieza por un modelo hecho a mano
+
+1. Coloca el modelo en su ruta esperada (por ejemplo `workspace.Map.Streets.Plaza`) con el mismo nombre.
+2. Ponle el atributo `ManualModel = true` (o simplemente no le pongas `Generated = true`).
+3. Opcional: desactiva su generación en `MapLayoutConfig.ManualOverrides["Streets/Plaza"] = true`.
+4. El modelo debe cumplir esta tabla (tags, atributos e hijos). Los hijos obligatorios por pieza están en
+   `MapLayoutConfig.Contract.PieceRequirements` (p. ej. `Streets/Plaza` necesita `Monument`); si faltan, `build()` avisa con `warn`.
+
+Si una pieza existe con `Generated = true` (una vista previa guardada en el place), `build()` la destruye y la regenera.

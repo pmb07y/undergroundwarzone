@@ -1,0 +1,11 @@
+# Generados
+/Packages/
+/ServerPackages/
+/DevPackages/
+sourcemap.json
+globalTypes.d.luau
+roblox.yml
+*.rbxlx
+*.rbxl
+!tests/fixtures/*.rbxlx
+*.lock.rbxl

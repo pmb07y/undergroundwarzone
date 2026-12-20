@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar herramientas (rokit)
+        uses: CompeyDev/setup-rokit@v0.2.2
+
+      - name: Dependencias (wally)
+        run: wally install
+
+      - name: Formato (stylua)
+        run: stylua --check src tests
+
+      - name: Lint (selene)
+        run: selene src tests
+
+      - name: Typecheck (rojo sourcemap + luau-lsp)
+        run: |
+          rojo sourcemap default.project.json --output sourcemap.json
+          curl -sSfL -o globalTypes.d.luau https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/main/scripts/globalTypes.d.luau
+          luau-lsp analyze --definitions=@roblox=globalTypes.d.luau --sourcemap=sourcemap.json --base-luaurc=.luaurc --ignore="Packages/**" src
+
+      - name: Tests (lune)
+        run: lune run tests/run
+
+      - name: Build (rojo)
+        run: rojo build default.project.json --output build.rbxlx
+
+      - name: Artefacto build.rbxlx para el Tester
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-rbxlx
+          path: build.rbxlx
+          retention-days: 14

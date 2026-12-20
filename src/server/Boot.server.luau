@@ -1,0 +1,27 @@
+--!strict
+-- Único punto de entrada del servidor: primero construye el mapa y después arranca los servicios en orden.
+-- init() de todos antes de start() de ninguno, para que un servicio pueda usar a otro ya inicializado.
+
+local Server = script.Parent
+local MapBuilder = require(Server.MapBuilder.MapBuilder)
+local SessionManager = require(Server.Minigames.SessionManager)
+
+type Service = {
+	init: () -> (),
+	start: () -> (),
+}
+
+local SERVICES: { { name: string, service: Service } } = {
+	{ name = "SessionManager", service = SessionManager },
+}
+
+MapBuilder.build()
+
+for _, entry in SERVICES do
+	entry.service.init()
+end
+for _, entry in SERVICES do
+	task.spawn(entry.service.start)
+end
+
+print(`[Boot] servidor listo ({#SERVICES} servicios)`)
