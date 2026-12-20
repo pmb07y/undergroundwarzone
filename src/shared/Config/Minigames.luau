@@ -6,7 +6,10 @@ local Minigames = {
 		-- Cooldown por defecto (s) entre sesiones del mismo tipo.
 		DefaultCooldown = 5,
 		-- Cooldowns específicos por tipo de minijuego (s).
-		Cooldowns = {} :: { [string]: number },
+		Cooldowns = {
+			-- FastFood: turno de papas a la bolsa.
+			Fries = 15,
+		} :: { [string]: number },
 		-- Tolerancia de latencia (s) al validar tiempos reportados por el cliente.
 		LatencyTolerance = 0.3,
 		-- Duración máxima (s): las sesiones colgadas se cierran solas.

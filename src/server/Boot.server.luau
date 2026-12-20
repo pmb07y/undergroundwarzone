@@ -7,12 +7,19 @@ local MapBuilder = require(Server.MapBuilder.MapBuilder)
 local DataService = require(Server.Services.DataService)
 local EconomyService = require(Server.Services.EconomyService)
 local FameService = require(Server.Services.FameService)
+local JobService = require(Server.Services.JobService)
 local NotifyService = require(Server.Services.NotifyService)
 local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
 local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
 local StudioService = require(Server.Services.StudioService)
 local SessionManager = require(Server.Minigames.SessionManager)
+
+-- Trabajos: se registran en JobService antes de init() (JobService no los requiere: sin ciclos).
+JobService.register("FastFood", require(Server.Jobs.FastFoodJob))
+JobService.register("Construction", require(Server.Jobs.ConstructionJob))
+JobService.register("Gardening", require(Server.Jobs.GardeningJob))
+JobService.register("HouseCleaning", require(Server.Jobs.HouseCleaningJob))
 
 type Service = {
 	init: () -> (),
@@ -29,6 +36,7 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "PlotService", service = PlotService },
 	{ name = "StudioService", service = StudioService },
 	{ name = "PassiveIncomeService", service = PassiveIncomeService },
+	{ name = "JobService", service = JobService },
 	{ name = "SessionManager", service = SessionManager },
 }
 

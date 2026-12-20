@@ -3,6 +3,7 @@
 
 local Client = script.Parent
 local DataController = require(Client.Controllers.DataController)
+local JobController = require(Client.Controllers.JobController)
 local MinigameController = require(Client.Controllers.MinigameController)
 local NotificationController = require(Client.Controllers.NotificationController)
 
@@ -14,8 +15,16 @@ type Controller = {
 local CONTROLLERS: { { name: string, controller: Controller } } = {
 	{ name = "DataController", controller = DataController },
 	{ name = "NotificationController", controller = NotificationController },
+	{ name = "JobController", controller = JobController },
 	{ name = "MinigameController", controller = MinigameController },
 }
+
+-- Minijuegos de cliente: reciben los eventos del servidor a través de MinigameController.
+local FriesMinigame = require(Client.Minigames.FriesMinigame)
+FriesMinigame.setup(MinigameController.request, function(text: string)
+	NotificationController.show("Info", text)
+end)
+MinigameController.register("Fries", FriesMinigame)
 
 for _, entry in CONTROLLERS do
 	entry.controller.init()

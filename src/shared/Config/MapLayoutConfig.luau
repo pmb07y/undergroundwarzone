@@ -280,6 +280,110 @@ Config.GpuModel = {
 	gpusFolder = "Gpus",
 }
 
+-- Locales de trabajo, en coordenadas locales de su solar (x = derecha, z = hacia el frente, que mira
+-- a la Avenue_EW). Cada local tiene una JobZone (zona segura) que cubre todo el solar y un JobClockIn.
+export type Box = { name: string, offset: Vec2, size: Vec3, color: RGB, material: string, bottom: number? }
+
+Config.JobSiteStyle = {
+	zoneHeight = 30,
+	-- Grosor de suelos interiores (local, obra, parque, casas) y altura de las manchas sobre ellos.
+	floorThickness = 0.2,
+	clockIn = { size = v3(3, 5, 3), color = rgb(80, 220, 120), material = "Neon", offset = v2(0, 40) },
+	wallHeight = 14,
+	wallThickness = 1,
+	wallColor = rgb(44, 40, 52),
+	wallMaterial = "Brick",
+	taskColor = rgb(255, 210, 60),
+}
+
+Config.FastFood = {
+	-- Edificio: muros al fondo y a los lados; frente de cristal con hueco de entrada.
+	building = { offset = v2(0, -15), size = v2(80, 60) },
+	entranceWidth = 12,
+	glassColor = rgb(120, 200, 255),
+	glassTransparency = 0.6,
+	floor = { color = rgb(200, 60, 60), material = "SmoothPlastic" },
+	counter = {
+		name = "Counter",
+		offset = v2(0, -2),
+		size = v3(40, 4, 3),
+		color = rgb(240, 240, 240),
+		material = "Marble",
+	},
+	kitchen = {
+		name = "Kitchen",
+		offset = v2(-10, -38),
+		size = v3(40, 4, 8),
+		color = rgb(150, 150, 160),
+		material = "DiamondPlate",
+	},
+	friesStation = {
+		name = "FriesStation",
+		offset = v2(20, -30),
+		size = v3(6, 4, 5),
+		color = rgb(255, 200, 40),
+		material = "Neon",
+	},
+	clockIn = v2(-30, 20),
+}
+
+Config.Construction = {
+	fenceHeight = 7,
+	fenceThickness = 0.6,
+	fenceColor = rgb(255, 140, 0),
+	fenceMaterial = "DiamondPlate",
+	gateWidth = 16,
+	ground = { color = rgb(110, 90, 60), material = "Ground" },
+	pickups = { v2(-55, -35), v2(-55, 15) },
+	dropoffs = { v2(55, -35), v2(55, 15) },
+	pointSize = v3(6, 1, 6),
+	pickupColor = rgb(60, 160, 255),
+	dropoffColor = rgb(255, 120, 40),
+	pointMaterial = "Neon",
+	-- Pilas de material junto a los puntos de recogida (decoración).
+	pile = { size = v3(4, 2, 4), layers = 3, color = rgb(160, 120, 80), material = "WoodPlanks", gap = 6 },
+	-- Material que lleva el jugador (soldado al personaje).
+	carry = { size = v3(2, 1.2, 3), color = rgb(160, 120, 80), material = "WoodPlanks" },
+	scaffold = { offset = v2(0, -40), size = v3(30, 20, 6), color = rgb(90, 90, 100), material = "Metal" },
+	clockIn = v2(0, 42),
+}
+
+Config.Gardening = {
+	ground = { color = rgb(40, 110, 50), material = "Grass" },
+	-- Rejilla de parches de césped (la Part es el césped que se corta).
+	patchGrid = { columns = 4, rows = 3, spacing = v2(18, 18), origin = v2(0, -8) },
+	patchSize = v3(8, 0.8, 8),
+	patchColor = rgb(60, 200, 70),
+	cutColor = rgb(120, 140, 60),
+	patchMaterial = "LeafyGrass",
+	-- Altura del parche cortado (fracción de la altura normal).
+	cutHeightRatio = 0.25,
+	trees = { v2(-40, -40), v2(40, -40), v2(-40, 30), v2(40, 30) },
+	trunk = { size = v3(2, 10, 2), color = rgb(90, 60, 40), material = "Wood" },
+	canopy = { size = v3(10, 8, 10), color = rgb(30, 120, 40), material = "Grass" },
+	benches = { v2(-20, 38), v2(20, 38) },
+	bench = { size = v3(8, 1.5, 2.5), color = rgb(120, 80, 50), material = "WoodPlanks" },
+	clockIn = v2(0, 42),
+}
+
+Config.HouseCleaning = {
+	-- Casas en Map.Houses (House_1..N), en fila dentro del solar.
+	houses = { v2(-50, -12), v2(0, -12), v2(50, -12) },
+	houseSize = v2(36, 40),
+	wallHeight = 12,
+	doorWidth = 6,
+	doorHeight = 9,
+	floor = { color = rgb(180, 160, 130), material = "WoodPlanks" },
+	wallColor = rgb(230, 220, 200),
+	wallMaterial = "Plastic",
+	-- Rejilla de manchas de suciedad dentro de cada casa (Spot_N).
+	spotGrid = { columns = 4, rows = 2, spacing = v2(7, 12), origin = v2(0, -4) },
+	spotSize = v3(4, 0.2, 4),
+	spotColor = rgb(70, 55, 35),
+	spotMaterial = "Slate",
+	clockIn = v2(0, 45),
+}
+
 Config.Contract = {
 	PlotCount = 16,
 	JobIds = { "FastFood", "Construction", "Gardening", "HouseCleaning" },
@@ -291,11 +395,21 @@ Config.Contract = {
 		StreetLight = 1,
 		MixingDesk = 16,
 		LeanStation = 16,
+		JobZone = 4,
+		JobClockIn = 4,
+		FriesStation = 1,
+		MaterialPickup = 2,
+		MaterialDropoff = 2,
+		GrassPatch = 8,
 	} :: { [string]: number },
 	-- Hijos obligatorios de piezas concretas ("Carpeta/Pieza"), por si se sustituyen a mano.
 	PieceRequirements = {
 		["Streets/Plaza"] = { "Monument" },
 	} :: { [string]: { string } },
+	-- Mínimos del contrato de los trabajos.
+	MinHouses = 3,
+	MinDirtSpots = 6,
+	MinPickupDropoffDistance = 40,
 	-- Hijos obligatorios de cada Plot_N (generado o hecho a mano).
 	PlotChildren = { "Bounds", "Spawn", "MixingDesk", "GpuSlots", "LeanStation", "Sofa", "Door" },
 }

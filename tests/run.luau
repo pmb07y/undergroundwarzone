@@ -15,6 +15,7 @@ require("./Migrations.spec")
 require("./SessionLock.spec")
 require("./Economy.spec")
 require("./Studio.spec")
+require("./Jobs.spec")
 
 local failed = TestUtil.run()
 process.exit(if failed > 0 then 1 else 0)
