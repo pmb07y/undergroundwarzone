@@ -4,6 +4,7 @@
 
 local Server = script.Parent
 local MapBuilder = require(Server.MapBuilder.MapBuilder)
+local DataService = require(Server.Services.DataService)
 local SessionManager = require(Server.Minigames.SessionManager)
 
 type Service = {
@@ -11,7 +12,9 @@ type Service = {
 	start: () -> (),
 }
 
+-- DataService primero: el resto de servicios leen datos del jugador.
 local SERVICES: { { name: string, service: Service } } = {
+	{ name = "DataService", service = DataService },
 	{ name = "SessionManager", service = SessionManager },
 }
 

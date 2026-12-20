@@ -2,6 +2,7 @@
 -- Único punto de entrada del cliente: arranca los controladores en orden (init de todos, luego start).
 
 local Client = script.Parent
+local DataController = require(Client.Controllers.DataController)
 local MinigameController = require(Client.Controllers.MinigameController)
 
 type Controller = {
@@ -10,6 +11,7 @@ type Controller = {
 }
 
 local CONTROLLERS: { { name: string, controller: Controller } } = {
+	{ name = "DataController", controller = DataController },
 	{ name = "MinigameController", controller = MinigameController },
 }
 
