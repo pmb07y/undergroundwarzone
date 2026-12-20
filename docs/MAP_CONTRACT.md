@@ -35,7 +35,7 @@ cumplir cualquier modelo hecho a mano que sustituya a una pieza generada.
 | Construction | 4 | Suelo, valla `Fence_*` con puerta, `Pickup_1/2` (tag `MaterialPickup`, atributos `JobId = Construction` y `PointIndex`) con pilas `Pile_*`, `Dropoff_1/2` (tag `MaterialDropoff`, atributos `JobId` y `PointIndex`) y `Scaffold`. Cada pickup está a ≥ 40 studs de cada dropoff. En runtime el jugador que carga tiene el atributo `CarryingMaterial = true` y una Part `CarriedMaterial` soldada. |
 | Gardening | 4 | Césped `Lawn`, `GrassPatches/Patch_1..12` (tag `GrassPatch`, atributos `JobId = Gardening`, `PatchIndex` y `State` = `Grown`/`Cut`), árboles `Trunk_N`/`Canopy_N` y bancos `Bench_N`. |
 | HouseCleaning | 4 | `Map.Houses.House_1..3` (Model, tag `House`, atributos `HouseIndex`, `JobId`) con `Floor`, `Wall_*`, `Lintel` y `DirtSpots/Spot_1..8` (atributo `SpotIndex`; invisibles hasta que el servidor los asigna). Todas dentro de la `JobZone` de HouseCleaning. |
-| Tienda y LeanStation pública | 5 | Parts con tag `ShopCounter` + `ShopId` (`Clothes`, `Tech`, `Drinks`) y `LeanStation` en la plaza. *Pendiente.* |
+| Tienda y LeanStation pública | 5 | `Map.Shops.Shop` (Model, tag `Shop`) sobre el solar de la tienda: `Counter_<ShopId>` (Part, tag `ShopCounter`, atributo `ShopId` = `Clothes`/`Tech`/`Drinks`; en runtime lleva el prompt «Comprar»), `Trim_<ShopId>` (neón), `Sign_<ShopId>` (cartel) y `LeanStation` (Part, tag `LeanStation`, atributo `Public = true`: la barra pública de la zona de encuentro). Las `LeanStation` de los estudios llevan `PlotIndex` y solo las usa el dueño. |
 
 ## Tags requeridos (validados por `build()`)
 
@@ -47,7 +47,8 @@ Definidos en `MapLayoutConfig.Contract.RequiredTags`:
 | `ReservedLot` | 21 |
 | `StreetLight` | 1 |
 | `MixingDesk` | 16 |
-| `LeanStation` | 16 (las de las parcelas; la pública de la plaza llega en la Fase 5) |
+| `LeanStation` | 17 (16 de las parcelas + 1 pública con `Public = true`) |
+| `ShopCounter` | 3 (uno por `ShopId` de `Contract.ShopIds`) |
 | `JobZone` / `JobClockIn` | 4 / 4 (una por `JobId`) |
 | `FriesStation` | 1 |
 | `MaterialPickup` / `MaterialDropoff` | 2 / 2 (≥ `Contract.MinPickupDropoffDistance` = 40 studs entre cada par) |

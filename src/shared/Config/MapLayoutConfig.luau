@@ -386,9 +386,31 @@ Config.HouseCleaning = {
 	clockIn = v2(0, 45),
 }
 
+-- Tienda de la plaza (solar ShopLot, mira a la plaza): un mostrador por ShopId al fondo, con su
+-- cartel detrás, y la LeanStation pública (zona de encuentro) en un lateral delantero.
+Config.Shops = {
+	counters = {
+		{ shopId = "Clothes", offset = v2(-20, -3), color = rgb(255, 80, 160) },
+		{ shopId = "Tech", offset = v2(0, -3), color = rgb(80, 200, 255) },
+		{ shopId = "Drinks", offset = v2(20, -3), color = rgb(170, 60, 255) },
+	},
+	counterSize = v3(12, 4, 3),
+	counterColor = rgb(30, 28, 36),
+	counterMaterial = "Marble",
+	-- Franja de neón sobre el mostrador, del color de la tienda.
+	trimHeight = 0.3,
+	trimMaterial = "Neon",
+	-- El cartel de cada mostrador queda detrás, a esta distancia (studs) del mostrador.
+	-- (Los mostradores van adelantados para que los carteles queden lejos de los carteles PvP del borde
+	-- de la plaza.)
+	signGap = 3,
+	leanStation = { offset = v2(22, 5), size = v3(3, 3.2, 3), color = rgb(60, 20, 90), material = "Glass" },
+}
+
 Config.Contract = {
 	PlotCount = 16,
 	JobIds = { "FastFood", "Construction", "Gardening", "HouseCleaning" },
+	ShopIds = { "Clothes", "Tech", "Drinks" },
 	-- Separación mínima entre solares (studs).
 	MinLotGap = 8,
 	RequiredTags = {
@@ -396,7 +418,9 @@ Config.Contract = {
 		ReservedLot = 21,
 		StreetLight = 1,
 		MixingDesk = 16,
-		LeanStation = 16,
+		-- 16 de los estudios + 1 pública en la plaza.
+		LeanStation = 17,
+		ShopCounter = 3,
 		JobZone = 4,
 		JobClockIn = 4,
 		FriesStation = 1,

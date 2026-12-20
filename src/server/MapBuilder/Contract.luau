@@ -202,6 +202,50 @@ local function checkJobs(root: Instance, kept: { Parts.KeptPiece }, errors: { st
 	end
 end
 
+-- Tienda: un ShopCounter por ShopId y una LeanStation pública (Public = true).
+local function checkShops(root: Instance, errors: { string })
+	local found: { [string]: boolean } = {}
+	for _, counter in taggedUnder(root, "ShopCounter") do
+		local shopId = counter:GetAttribute("ShopId")
+		if counter:IsA("BasePart") and type(shopId) == "string" then
+			found[shopId] = true
+		end
+	end
+	for _, shopId in Config.Contract.ShopIds do
+		if not found[shopId] then
+			table.insert(errors, `falta el ShopCounter {shopId}`)
+		end
+	end
+	-- Los mostradores están en la plaza (zona de encuentro).
+	local plaza = Config.Plaza
+	for _, counter in taggedUnder(root, "ShopCounter") do
+		if counter:IsA("BasePart") then
+			local dx = math.abs(counter.Position.X - plaza.center.x)
+			local dz = math.abs(counter.Position.Z - plaza.center.z)
+			if dx > plaza.size.x / 2 or dz > plaza.size.z / 2 then
+				table.insert(errors, `{counter:GetFullName()} no está en la plaza`)
+			end
+		end
+	end
+	-- Cada LeanStation es pública (Public = true) o de un estudio (PlotIndex 1..N), nunca las dos cosas;
+	-- exactamente una pública.
+	local publicCount = 0
+	for _, station in taggedUnder(root, "LeanStation") do
+		local isPublic = station:GetAttribute("Public") == true
+		local plotIndex = station:GetAttribute("PlotIndex")
+		local isPrivate = type(plotIndex) == "number" and plotIndex >= 1 and plotIndex <= Config.Contract.PlotCount
+		if isPublic then
+			publicCount += 1
+		end
+		if isPublic == isPrivate then
+			table.insert(errors, `{station:GetFullName()} debe tener Public = true o un PlotIndex válido (no ambos)`)
+		end
+	end
+	if publicCount ~= 1 then
+		table.insert(errors, `hay {publicCount} LeanStation públicas (debe haber 1)`)
+	end
+end
+
 function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string }
 	local errors: { string } = {}
 	for _, folderName in Config.Folders do
@@ -223,6 +267,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 	checkLots(root, errors)
 	checkPlots(root, kept, errors)
 	checkJobs(root, kept, errors)
+	checkShops(root, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

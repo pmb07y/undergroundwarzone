@@ -8,6 +8,7 @@ local Texts = {
 		PlotLot = "PARCELA %d",
 		ComingSoon = "Próximamente",
 		JobOpen = "Ficha en el bloque verde",
+		ShopOpen = "Ropa · Tecnología · Bebidas",
 		PlotFree = "Libre",
 		PlotOwner = "Estudio de %s",
 		ShopLot = "TIENDA",
@@ -71,6 +72,70 @@ local Texts = {
 		FriesHint = "Mueve la bolsa con A/D, flechas o tocando un carril. ¡Las quemadas no!",
 		FriesPaid = "Precisión %d %% · +%d",
 	},
+	Shop = {
+		Names = {
+			Clothes = "Ropa",
+			Tech = "Tecnología",
+			Drinks = "Bebidas",
+		} :: { [string]: string },
+		Open = "Comprar",
+		-- Nombres visibles de la ropa (por ID de artículo de Config/Shop).
+		Items = {
+			Headphones = "Auriculares de estudio",
+			SparkleFedora = "Fedora brillante",
+			ValkyrieHelm = "Casco de valquiria",
+			Dominus = "Dominus de leyenda",
+			Unknown = "Artículo",
+		} :: { [string]: string },
+		Quantity = "%s ×%d",
+		Separator = " · ",
+		Bought = "Has comprado %s por %d.",
+		Equipped = "Te has puesto %s.",
+		Unequipped = "Te has quitado la prenda.",
+		Errors = {
+			UnknownItem = "Ese artículo no existe.",
+			Rank = "Necesitas rango %d para esto.",
+			Money = "No tienes dinero suficiente.",
+			Owned = "Ya tienes esta prenda.",
+			Full = "No puedes llevar más de esto.",
+			TooFar = "Acércate al mostrador.",
+			NotOwned = "Todavía no tienes esta prenda.",
+			NoPlot = "Necesitas un estudio para colocar GPUs.",
+			RackFull = "El rack de tu estudio está lleno para tu rango.",
+			Failed = "No se pudo completar la compra. No se te ha cobrado.",
+			NotLoaded = "Tus datos aún se están cargando. Prueba en un momento.",
+		} :: { [string]: string },
+		-- UI mínima de la tienda (la Fase 8 le da estilo).
+		Title = "Tienda · %s",
+		Buy = "Comprar",
+		Equip = "Poner",
+		Unequip = "Quitar",
+		Close = "Cerrar",
+		Price = "$%d",
+		RankLabel = "Rango %d",
+		OwnedLabel = "Tuya",
+		InventoryLabel = "Tienes %d",
+	},
+	DoubleCup = {
+		Serve = "Servir",
+		Title = "Sirve sin pasarte",
+		Hint = "Mantén pulsado (espacio, clic o el botón) y suelta en la zona verde.",
+		Hold = "Mantener",
+		Results = {
+			Perfect = "¡Perfecto! Fama de mezcla ×%.2f durante %d min.",
+			Good = "Bien. Fama de mezcla ×%.2f durante %d min.",
+			Weak = "Flojo. Fama de mezcla ×%.2f durante %d min.",
+			Spill = "¡Se ha rebosado! Has perdido la carga.",
+		} :: { [string]: string },
+		-- Titular grande en la UI del vaso (el detalle del buff llega como notificación).
+		Headlines = {
+			Perfect = "¡Perfecto!",
+			Good = "¡Bien!",
+			Weak = "Flojo...",
+			Spill = "¡Rebosado!",
+		} :: { [string]: string },
+		Cancel = "Cancelar",
+	},
 	Minigames = {
 		-- Motivos por los que el servidor rechaza empezar un minijuego.
 		Rejected = {
@@ -81,6 +146,8 @@ local Texts = {
 			UnknownMinigame = "Minijuego no disponible.",
 			NotAllowed = "Ahora no puedes hacer esto.",
 			Default = "No puedes empezar ahora.",
+			NoCharges = "No tienes cargas. Cómpralas en el mostrador de Bebidas.",
+			NotYourStation = "Esta barra es de otro estudio.",
 		} :: { [string]: string },
 	},
 	Ranks = {

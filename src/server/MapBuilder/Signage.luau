@@ -82,9 +82,14 @@ local function lotTitle(lot: Config.Lot): string
 	return Texts.Map.ShopLot
 end
 
--- Los locales de trabajo ya funcionan (Fase 4); el resto sigue «Próximamente» hasta su fase.
+-- Subtítulo del cartel de cada solar según lo que ya funciona.
 local function lotSubtitle(lot: Config.Lot): string
-	return if lot.lotType == "Job" then Texts.Map.JobOpen else Texts.Map.ComingSoon
+	if lot.lotType == "Job" then
+		return Texts.Map.JobOpen
+	elseif lot.lotType == "Shop" then
+		return Texts.Map.ShopOpen
+	end
+	return Texts.Map.ComingSoon
 end
 
 local function buildLotSigns(folders: { [string]: Instance })

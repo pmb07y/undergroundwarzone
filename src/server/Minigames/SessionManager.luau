@@ -49,7 +49,8 @@ end
 
 function SessionManager.send(player: Player, minigameType: string, event: string, payload: unknown)
 	local remote = updateRemote
-	if remote then
+	-- Sin enviar a jugadores que ya se fueron (FireClient lanzaría un error).
+	if remote and player.Parent ~= nil then
 		remote:FireClient(player, minigameType, event, payload)
 	end
 end

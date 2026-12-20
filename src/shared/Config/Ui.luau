@@ -6,6 +6,48 @@ local Ui = {
 	NotificationSeconds = 5,
 	-- Resaltado de los objetivos de trabajo asignados (Highlight local).
 	JobHighlight = { fillTransparency = 0.5 },
+	-- Catálogo de la tienda (UI mínima; la Fase 8 le da estilo).
+	Shop = {
+		panelSize = { x = 0.42, y = 0.6 },
+		rowHeight = 56,
+		padding = 8,
+		titleHeight = 32,
+		-- Anchos (escala): botón de cada fila, botón cerrar y columna de texto; alto del nombre en la fila.
+		buttonWidth = 0.28,
+		closeWidth = 0.25,
+		textWidth = 0.6,
+		nameHeight = 0.55,
+		panelColor = { r = 22, g = 18, b = 30 },
+		rowColor = { r = 40, g = 34, b = 52 },
+		buttonColor = { r = 170, g = 60, b = 255 },
+		disabledColor = { r = 70, g = 70, b = 80 },
+		textColor = { r = 255, g = 255, b = 255 },
+		mutedColor = { r = 190, g = 180, b = 210 },
+		-- Se cierra solo al alejarse más de esto (studs) del mostrador.
+		closeDistance = 20,
+		closeCheckSeconds = 1,
+	},
+	-- Minijuego de servir la bebida.
+	DoubleCup = {
+		panelSize = { x = 0.22, y = 0.6 },
+		panelColor = { r = 22, g = 18, b = 30 },
+		cupColor = { r = 60, g = 50, b = 70 },
+		liquidColor = { r = 150, g = 60, b = 230 },
+		greenColor = { r = 70, g = 220, b = 120 },
+		greenTransparency = 0.4,
+		buttonColor = { r = 170, g = 60, b = 255 },
+		textColor = { r = 255, g = 255, b = 255 },
+		-- Cartel de resultado: segundos visible.
+		resultSeconds = 2.5,
+		-- Posiciones y tamaños (escala del panel; el resultado, de la pantalla).
+		layout = {
+			textHeight = 0.08,
+			cup = { x = 0.3, y = 0.18, w = 0.4, h = 0.62 },
+			button = { x = 0.15, y = 0.84, w = 0.7, h = 0.12 },
+			result = { x = 0.3, y = 0.4, w = 0.4, h = 0.15 },
+			cancel = { w = 0.3, h = 0.07 },
+		},
+	},
 	-- Minijuego de las papas (FastFood).
 	Fries = {
 		-- Tamaño del panel (escala de pantalla) y de bolsa y papas (escala del panel).

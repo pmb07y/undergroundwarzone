@@ -9,6 +9,8 @@ local Minigames = {
 		Cooldowns = {
 			-- FastFood: turno de papas a la bolsa.
 			Fries = 15,
+			-- Servir la bebida (Fase 5).
+			DoubleCup = 20,
 		} :: { [string]: number },
 		-- Tolerancia de latencia (s) al validar tiempos reportados por el cliente.
 		LatencyTolerance = 0.3,
@@ -16,6 +18,31 @@ local Minigames = {
 		MaxDuration = 300,
 		-- Frecuencia (s) con la que se revisan las sesiones caducadas.
 		SweepInterval = 5,
+	},
+	-- Servir el Double Cup en una LeanStation (Fase 5). Porcentajes de llenado 0–100.
+	DoubleCup = {
+		ItemId = "DoubleCup",
+		-- Zona verde aleatoria por sesión: inicio y anchura (%).
+		GreenStartMin = 55,
+		GreenStartMax = 78,
+		GreenWidthMin = 14,
+		GreenWidthMax = 18,
+		-- Velocidad de llenado aleatoria por sesión (% por segundo).
+		SpeedMin = 28,
+		SpeedMax = 40,
+		-- "Bien" = a menos de este margen (%) de la zona verde.
+		GoodMargin = 10,
+		-- Segundos para empezar a servir tras abrir el minijuego (si no, se cierra sin gastar carga).
+		StartTimeout = 15,
+		-- Buff por resultado (Derrame no da buff). Multiplica la fama de las mezclas (Fase 7).
+		BuffId = "StudioFame",
+		Results = {
+			Perfect = { multiplier = 1.5, minutes = 10 },
+			Good = { multiplier = 1.25, minutes = 6 },
+			Weak = { multiplier = 1.1, minutes = 3 },
+		} :: { [string]: { multiplier: number, minutes: number } },
+		-- Distancia máxima (studs) a la LeanStation para empezar.
+		MaxStationDistance = 10,
 	},
 	-- Mezcla con EQ en el estudio (Fase 7). La fama de aquí la usa también la simulación de balance.
 	Mixing = {

@@ -6,6 +6,7 @@ local DataController = require(Client.Controllers.DataController)
 local JobController = require(Client.Controllers.JobController)
 local MinigameController = require(Client.Controllers.MinigameController)
 local NotificationController = require(Client.Controllers.NotificationController)
+local ShopController = require(Client.Controllers.ShopController)
 
 type Controller = {
 	init: () -> (),
@@ -16,6 +17,7 @@ local CONTROLLERS: { { name: string, controller: Controller } } = {
 	{ name = "DataController", controller = DataController },
 	{ name = "NotificationController", controller = NotificationController },
 	{ name = "JobController", controller = JobController },
+	{ name = "ShopController", controller = ShopController },
 	{ name = "MinigameController", controller = MinigameController },
 }
 
@@ -25,6 +27,11 @@ FriesMinigame.setup(MinigameController.request, function(text: string)
 	NotificationController.show("Info", text)
 end)
 MinigameController.register("Fries", FriesMinigame)
+local DoubleCupMinigame = require(Client.Minigames.DoubleCupMinigame)
+DoubleCupMinigame.setup(MinigameController.request, function(text: string)
+	NotificationController.show("Info", text)
+end)
+MinigameController.register("DoubleCup", DoubleCupMinigame)
 
 for _, entry in CONTROLLERS do
 	entry.controller.init()
