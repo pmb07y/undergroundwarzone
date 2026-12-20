@@ -9,6 +9,12 @@ local Zones = {
 	SafeTags = { "PlotBounds", "JobZone", "SafeZone" },
 	-- Atributo replicado en el Player.
 	Attribute = "InSafeZone",
+	-- Caja (studs) alrededor del HumanoidRootPart con la que se consulta el espacio (GetPartBoundsInBox).
+	ProbeSize = { x = 1, y = 1, z = 1 },
+	-- Contrato del mapa: altura (sobre el suelo del solar) y margen desde el borde de los puntos que
+	-- deben quedar dentro de una zona segura.
+	ContractProbeHeight = 3,
+	ContractEdgeInset = 0.5,
 }
 
 return Zones

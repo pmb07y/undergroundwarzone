@@ -163,6 +163,18 @@ function EconomyService.takeUpTo(player: Player, amount: number, reason: string)
 	return if ok then taken else 0
 end
 
+-- Registra un cambio de saldo hecho fuera de EconomyService (el reseteo total cambia el dinero dentro
+-- de su propio update, Fase 6) para que quede en el log de economía y avise a quien escucha.
+function EconomyService.recordExternal(player: Player, delta: number, balance: number, reason: string)
+	if delta == 0 then
+		return
+	end
+	logEvent(player, delta > 0, math.abs(delta), balance, reason)
+	if player.Parent ~= nil then
+		EconomyService.moneyChanged.fire(player, balance, delta, reason)
+	end
+end
+
 function EconomyService.init() end
 
 function EconomyService.start() end

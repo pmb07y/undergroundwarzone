@@ -6,6 +6,7 @@ local Server = script.Parent
 local MapBuilder = require(Server.MapBuilder.MapBuilder)
 local AvatarService = require(Server.Services.AvatarService)
 local BuffService = require(Server.Services.BuffService)
+local CombatService = require(Server.Services.CombatService)
 local DataService = require(Server.Services.DataService)
 local EconomyService = require(Server.Services.EconomyService)
 local FameService = require(Server.Services.FameService)
@@ -14,6 +15,7 @@ local NotifyService = require(Server.Services.NotifyService)
 local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
 local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
+local ResetService = require(Server.Services.ResetService)
 local ShopService = require(Server.Services.ShopService)
 local StudioService = require(Server.Services.StudioService)
 local ZoneService = require(Server.Services.ZoneService)
@@ -45,6 +47,8 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "BuffService", service = BuffService },
 	{ name = "AvatarService", service = AvatarService },
 	{ name = "ShopService", service = ShopService },
+	{ name = "CombatService", service = CombatService },
+	{ name = "ResetService", service = ResetService },
 	{ name = "JobService", service = JobService },
 	{ name = "DoubleCupMinigame", service = DoubleCupMinigame },
 	{ name = "SessionManager", service = SessionManager },

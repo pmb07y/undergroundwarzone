@@ -19,6 +19,7 @@ local Lots = require(script.Parent.Lots)
 local Parts = require(script.Parent.Parts)
 local PlotLayout = require(script.Parent.PlotLayout)
 local Plots = require(script.Parent.Plots)
+local SafeZones = require(script.Parent.SafeZones)
 local ShopLayout = require(script.Parent.ShopLayout)
 local Shops = require(script.Parent.Shops)
 local Signage = require(script.Parent.Signage)
@@ -38,6 +39,7 @@ local BUILDERS: { { name: string, builder: Builder } } = {
 	{ name = "Plots", builder = Plots },
 	{ name = "JobSites", builder = JobSites },
 	{ name = "Shops", builder = Shops },
+	{ name = "SafeZones", builder = SafeZones },
 	{ name = "Lighting", builder = Lighting },
 	{ name = "Signage", builder = Signage },
 }
@@ -76,6 +78,7 @@ function MapBuilder.build(): BuildReport
 		+ Config.Contract.PlotCount * PlotLayout.partsPerPlot(Config)
 		+ JobSiteLayout.partsEstimate(Config)
 		+ ShopLayout.partsEstimate(Config)
+		+ SafeZones.partsEstimate(Config)
 	if estimate > Config.PartBudget then
 		table.insert(layoutErrors, `presupuesto de Parts estimado superado: {estimate} > {Config.PartBudget}`)
 	end

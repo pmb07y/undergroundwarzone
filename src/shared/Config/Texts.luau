@@ -136,6 +136,16 @@ local Texts = {
 		} :: { [string]: string },
 		Cancel = "Cancelar",
 	},
+	Combat = {
+		ToolName = "Puños",
+		ToolTip = "Golpe cuerpo a cuerpo (solo en la calle)",
+		SafeZoneBlocked = "Zona segura: aquí no se puede pelear.",
+	},
+	Reset = {
+		StreetWarning = "Estás en la calle con rango %d: si mueres aquí, lo pierdes todo.",
+		FullReset = "Has muerto en la calle con rango %d: reseteo total. Vuelves a empezar.",
+		AbuseProtected = "Has muerto, pero no pierdes tu progreso (el mismo jugador ya te reseteó hace poco).",
+	},
 	Minigames = {
 		-- Motivos por los que el servidor rechaza empezar un minijuego.
 		Rejected = {

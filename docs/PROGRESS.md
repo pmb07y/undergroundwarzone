@@ -21,8 +21,8 @@ Nombre visible provisional del Double Cup: **«Bebida Morada»** (D-016).
 | 2 | Economía, fama y rangos | `feat/fase-2-economia` | Fusionada |
 | 3 | Parcelas y estudio | `feat/fase-3-parcelas` | Fusionada |
 | 4 | Trabajos | `feat/fase-4-trabajos` | Fusionada (#6) |
-| 5 | Tienda, ropa, Double Cup, GPUs e ingresos pasivos | `feat/fase-5-tienda` | En PR (revisión hecha y corregida) |
-| 6 | Zonas, PvP y reseteo | `feat/fase-6-pvp` | Pendiente |
+| 5 | Tienda, ropa, Double Cup, GPUs e ingresos pasivos | `feat/fase-5-tienda` | Fusionada (#7) |
+| 6 | Zonas, PvP y reseteo | `feat/fase-6-pvp` | En PR |
 | 7 | Minijuego de mezcla (EQ) | `feat/fase-7-mezcla` | Pendiente |
 | 8 | UI | `feat/fase-8-ui` | Pendiente |
 | 9 | Pulido y QA | `feat/fase-9-pulido` | Pendiente |

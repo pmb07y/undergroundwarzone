@@ -10,6 +10,7 @@ local Config = require(Shared.Config.MapLayoutConfig)
 local GpusConfig = require(Shared.Config.Gpus)
 local GpuModels = require(script.Parent.GpuModels)
 local Parts = require(script.Parent.Parts)
+local SafeZones = require(script.Parent.SafeZones)
 
 local Contract = {}
 
@@ -268,6 +269,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 	checkPlots(root, kept, errors)
 	checkJobs(root, kept, errors)
 	checkShops(root, errors)
+	SafeZones.validate(root, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

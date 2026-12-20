@@ -1,7 +1,20 @@
-# QA — Fase actual: 5 (Tienda, ropa, bebida y GPUs)
+# QA — Fase actual: 6 (Zonas, PvP y reseteo)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 6 — Zonas, PvP y reseteo
+Probar con 2 jugadores (Test → Clients and Servers, 2 jugadores). Barra de comandos del **servidor**: `S` = `game.ServerScriptService.Server.Services`, `P1`/`P2` = `game.Players:GetPlayers()[1]`/`[2]`. Para subir de rango: `require(S.DataService).update(P1, function(d) d.rank = 4 end)`.
+- [ ] En la entrada de cada parcela y de cada trabajo hay una placa verde en el suelo que dice «ZONA SEGURA». La plaza y las calles tienen los carteles «CALLE · PvP».
+- [ ] Atributo `InSafeZone` del jugador (Properties → Attributes): `true` dentro de una parcela o un trabajo y `false` en la calle o la plaza (cambia en menos de 1 s).
+- [ ] Cada jugador tiene la herramienta «Puños» (tecla 1). En la calle, golpear al otro de frente y de cerca le quita vida (unos 5 golpes lo matan). De lejos, de espaldas o tras una pared no hace nada.
+- [ ] Si cualquiera de los dos está en zona segura, no hay daño y el atacante ve «Zona segura: aquí no se puede pelear.».
+- [ ] Al reaparecer hay unos segundos de escudo (atributo `SpawnShieldUntil`): no se recibe daño. Golpear quita el escudo.
+- [ ] Morir en la calle con rango 1–3 → no se pierde nada. Morir en una parcela o un trabajo con cualquier rango (p. ej. `P1.Character.Humanoid.Health = 0`) → no se pierde nada.
+- [ ] Con rango 4, salir a la calle → aviso «Estás en la calle con rango 4…». Morir en la calle → «reseteo total»: dinero, fama y rango iniciales, sin ropa ni GPUs, parcela vacía (puede ser otra). Las cargas de bebida se conservan.
+- [ ] Anti-abuso: el mismo jugador vuelve a matar en la calle a la víctima (otra vez con rango 4) antes de 30 min → la víctima no pierde nada y ve el aviso.
+- [ ] Combat log: con rango 4, recibir un golpe en la calle y salir del juego antes de 15 s → al volver a entrar, el progreso está reseteado.
+- [ ] Output: cada muerte deja una línea `[Reset] …` con rango, zona, asesino y resultado. Sin errores rojos.
+
 ### Fase 5 — Tienda, ropa, bebida y GPUs
 Barra de comandos del **servidor**: `S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`. Para tener dinero: `require(S.EconomyService).addMoney(P, 50000, "Admin:Test")`.
 - [ ] En la plaza, en el solar naranja de la tienda, hay 3 mostradores con franja de neón y cartel (ROPA, TECNOLOGÍA y BEBIDAS) y una mesita de cristal morada (la barra pública). El cartel del solar dice «Ropa · Tecnología · Bebidas».
