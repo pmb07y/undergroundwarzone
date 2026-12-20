@@ -193,6 +193,15 @@ local Texts = {
 		LockLost = "Tu partida se ha abierto en otro servidor. Vuelve a entrar.",
 		ShuttingDown = "El servidor se está cerrando. Vuelve a entrar.",
 	},
+	Rescue = {
+		Fell = "Te has caído del mapa: vuelves a tu estudio.",
+		Going = "Volviendo a tu estudio en %d s. Se cancela si recibes daño de otro jugador.",
+		Done = "Estás en tu estudio.",
+		Cancelled = "Vuelta al estudio cancelada: has recibido daño.",
+		InCombat = "Acabas de recibir daño en la calle: no puedes volver al estudio todavía.",
+		Cooldown = "Espera %d s para volver a usarlo.",
+		NoPlot = "No tienes estudio en este servidor.",
+	},
 	-- Interfaz (Fase 8).
 	Hud = {
 		Money = "$%s",
@@ -212,6 +221,7 @@ local Texts = {
 	Menu = {
 		Studio = "Estudio",
 		Map = "Mapa",
+		Home = "Al estudio",
 		Close = "Cerrar",
 	},
 	StudioPanel = {

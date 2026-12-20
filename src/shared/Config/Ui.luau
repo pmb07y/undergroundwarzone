@@ -45,6 +45,8 @@ local Ui = {
 			cancel = { w = 0.3, h = 0.07 },
 		},
 	},
+	-- Botón Reiniciar de Roblox redirigido a "volver al estudio": reintentos de SetCore.
+	Rescue = { setCoreAttempts = 20, setCoreRetrySeconds = 1 },
 	-- Paneles de los minijuegos: por encima del HUD, los paneles y la tienda (Fase 8).
 	MinigameDisplayOrder = 6,
 	-- Notificaciones (Fase 8): px y segundos.

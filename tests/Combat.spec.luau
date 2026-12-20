@@ -109,6 +109,22 @@ TestUtil.describe("ResetRules (sección 2.1, daño)", function()
 	end)
 end)
 
+TestUtil.describe("Rescate (Fase 9)", function()
+	local Studio = require("../src/shared/Config/Studio")
+
+	test("la altura de rescate está por debajo del suelo y por encima del límite de Roblox", function()
+		truthy(Studio.RescueHeight < MapConfig.Heights.groundTop - MapConfig.Ground.thickness)
+		-- Workspace.FallenPartsDestroyHeight por defecto es −500: se rescata antes.
+		truthy(Studio.RescueHeight > -500)
+	end)
+
+	test("volver al estudio no sirve para huir: espera, cooldown y ventana de combate", function()
+		truthy(Studio.HomeDelaySeconds > 0)
+		truthy(Studio.HomeCooldownSeconds > Studio.HomeDelaySeconds)
+		truthy(CombatConfig.CombatLogSeconds > 0)
+	end)
+end)
+
 TestUtil.describe("Zonas seguras del mapa", function()
 	test("el mapa con las marcas de zona segura cabe en el presupuesto", function()
 		local marks = 0
