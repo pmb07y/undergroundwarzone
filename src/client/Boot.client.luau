@@ -32,6 +32,11 @@ DoubleCupMinigame.setup(MinigameController.request, function(text: string)
 	NotificationController.show("Info", text)
 end)
 MinigameController.register("DoubleCup", DoubleCupMinigame)
+local MixingMinigame = require(Client.Minigames.MixingMinigame)
+MixingMinigame.setup(MinigameController.request, function(text: string)
+	NotificationController.show("Info", text)
+end)
+MinigameController.register("Mixing", MixingMinigame)
 
 for _, entry in CONTROLLERS do
 	entry.controller.init()

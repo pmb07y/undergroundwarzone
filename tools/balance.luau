@@ -99,6 +99,31 @@ for _, share in Targets.MixShares do
 	)
 end
 table.insert(lines, "")
+do
+	-- Aporte de la mezcla (Fase 7): lo que la simulación no modela (buff de bebida y bonificación pasiva).
+	local mixing = configs.minigames.Mixing
+	local best = 1
+	for _, cupResult in configs.minigames.DoubleCup.Results do
+		best = math.max(best, cupResult.multiplier)
+	end
+	table.insert(lines, "## Aporte de la mezcla (Fase 7)")
+	table.insert(lines, "")
+	table.insert(
+		lines,
+		`- Fama por mezcla = {mixing.BaseFame} × calidad / 100; la simulación supone calidad {mixing.EstimatedQuality} y una mezcla cada {mixing.Cooldown // 60} min + {mixing.EstimatedDurationSeconds} s (tope: {mixing.MaxRewardedPerHour} recompensadas/h).`
+	)
+	table.insert(
+		lines,
+		`- La bebida multiplica esa fama hasta ×{best} (no simulado: acorta las subidas de rango si el jugador la compra), siempre bajo el tope de fama por hora de Config/Economy.`
+	)
+	table.insert(
+		lines,
+		`- Calidad ≥ {mixing.PassiveBonusQuality}: ingresos pasivos +{math.round(mixing.PassiveBonus * 100)} % durante {mixing.PassiveBonusMinutes} min. Las comprobaciones de mantenimiento ya usan el mejor set con ese +{math.round(
+			mixing.PassiveBonus * 100
+		)} %: en el endgame (rango 5) amplía el margen sobre el mantenimiento, pero no permite vivir solo de pasivos en rangos bajos.`
+	)
+	table.insert(lines, "")
+end
 table.insert(lines, "## Comprobaciones")
 table.insert(lines, "")
 table.insert(lines, "| Comprobación | Resultado | Detalle |")
