@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.MapLayoutConfig)
+local GpusConfig = require(Shared.Config.Gpus)
+local GpuModels = require(script.Parent.GpuModels)
 local Parts = require(script.Parent.Parts)
 
 local Contract = {}
@@ -53,6 +55,41 @@ local function checkLots(root: Instance, errors: { string })
 	end
 end
 
+-- Cada Plot_N con sus hijos obligatorios. Si falta algo en uno hecho a mano, solo se avisa.
+local function checkPlots(root: Instance, kept: { Parts.KeptPiece }, errors: { string })
+	local manual: { [Instance]: boolean } = {}
+	for _, piece in kept do
+		manual[piece.instance] = true
+	end
+	local plots = root:FindFirstChild("Plots")
+	for index = 1, Config.Contract.PlotCount do
+		local plot = plots and plots:FindFirstChild(`Plot_{index}`)
+		if not plot then
+			table.insert(errors, `falta Map.Plots.Plot_{index}`)
+			continue
+		end
+		for _, childName in Config.Contract.PlotChildren do
+			if not plot:FindFirstChild(childName, true) then
+				local message = `{plot:GetFullName()} no tiene {childName}`
+				if manual[plot] then
+					warn(`[MapBuilder] modelo manual: {message}`)
+				else
+					table.insert(errors, message)
+				end
+			end
+		end
+		local slots = plot:FindFirstChild("GpuSlots")
+		if slots and #slots:GetChildren() < Config.PlotStudio.gpuRack.slots then
+			table.insert(errors, `{plot:GetFullName()}.GpuSlots tiene menos de {Config.PlotStudio.gpuRack.slots} slots`)
+		end
+	end
+	for _, gpuType in GpusConfig.Types do
+		if not GpuModels.get(gpuType.id) then
+			table.insert(errors, `falta el modelo de GPU {gpuType.id} en ServerStorage`)
+		end
+	end
+end
+
 function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string }
 	local errors: { string } = {}
 	for _, folderName in Config.Folders do
@@ -72,6 +109,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 		end
 	end
 	checkLots(root, errors)
+	checkPlots(root, kept, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

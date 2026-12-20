@@ -1,0 +1,162 @@
+--!strict
+-- Asigna a cada jugador una parcela libre de Plot_1..16 al entrar y la libera al salir.
+-- Pone el atributo AssignedPlot (índice, 0 = sin parcela), escribe el dueño en el cartel y
+-- teletransporta al jugador al Spawn de su parcela al aparecer.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local MapConfig = require(Shared.Config.MapLayoutConfig)
+local StudioConfig = require(Shared.Config.Studio)
+local Texts = require(Shared.Config.Texts)
+local Signal = require(Shared.Util.Signal)
+local NotifyService = require(script.Parent.NotifyService)
+
+local PlotService = {}
+
+-- (player, plot) al asignar una parcela (también tras resetPlot).
+PlotService.plotAssigned = Signal.new() :: Signal.Signal<Player, Model>
+-- (player, plot) al liberarla.
+PlotService.plotReleased = Signal.new() :: Signal.Signal<Player, Model>
+
+local ATTRIBUTE = "AssignedPlot"
+
+local plots: { [number]: Model } = {}
+local owners: { [number]: Player } = {}
+local plotOf: { [Player]: number } = {}
+
+local function plotsFolder(): Instance?
+	local root = workspace:FindFirstChild(MapConfig.RootName)
+	return root and root:FindFirstChild("Plots")
+end
+
+local function setSign(index: number, owner: Player?)
+	local folder = plotsFolder()
+	local sign = folder and folder:FindFirstChild(`Sign_Plot_{index}`)
+	local subtitle = sign and sign:FindFirstChild("Subtitle", true)
+	if subtitle and subtitle:IsA("TextLabel") then
+		subtitle.Text = if owner then string.format(Texts.Map.PlotOwner, owner.DisplayName) else Texts.Map.PlotFree
+	end
+end
+
+function PlotService.getPlot(player: Player): Model?
+	local index = plotOf[player]
+	return if index then plots[index] else nil
+end
+
+function PlotService.getPlotIndex(player: Player): number?
+	return plotOf[player]
+end
+
+function PlotService.getOwner(index: number): Player?
+	return owners[index]
+end
+
+function PlotService.getSpawnCFrame(player: Player): CFrame?
+	local plot = PlotService.getPlot(player)
+	local spawnPart = plot and plot:FindFirstChild("Spawn")
+	if spawnPart and spawnPart:IsA("BasePart") then
+		return spawnPart.CFrame + Vector3.yAxis * StudioConfig.TeleportHeight
+	end
+	return nil
+end
+
+function PlotService.teleportHome(player: Player)
+	local target = PlotService.getSpawnCFrame(player)
+	local character = player.Character
+	if not target or not character then
+		return
+	end
+	local root = character:WaitForChild("HumanoidRootPart", StudioConfig.CharacterWaitSeconds)
+	if root and character.Parent ~= nil then
+		character:PivotTo(target)
+	end
+end
+
+local function assign(player: Player, avoid: number?): number?
+	local chosen: number? = nil
+	for index = 1, #plots do
+		if not owners[index] and index ~= avoid then
+			chosen = index
+			break
+		end
+	end
+	-- Si la única libre es la que se quiere evitar, se reutiliza (ya está vacía).
+	if not chosen and avoid and not owners[avoid] then
+		chosen = avoid
+	end
+	if not chosen then
+		player:SetAttribute(ATTRIBUTE, 0)
+		NotifyService.send(player, "Warning", Texts.Studio.NoPlot)
+		return nil
+	end
+	owners[chosen] = player
+	plotOf[player] = chosen
+	plots[chosen]:SetAttribute("OwnerUserId", player.UserId)
+	player:SetAttribute(ATTRIBUTE, chosen)
+	setSign(chosen, player)
+	PlotService.plotAssigned.fire(player, plots[chosen])
+	return chosen
+end
+
+local function release(player: Player)
+	local index = plotOf[player]
+	if not index then
+		return
+	end
+	plotOf[player] = nil
+	owners[index] = nil
+	local plot = plots[index]
+	plot:SetAttribute("OwnerUserId", nil)
+	setSign(index, nil)
+	PlotService.plotReleased.fire(player, plot)
+end
+
+-- Vacía la parcela del jugador y le reasigna una limpia (otra si hay libre). Lo usa el reseteo total.
+-- Los datos (GPUs, mejoras) los borra quien llama; aquí solo se mueve la parcela y sus visuales.
+function PlotService.resetPlot(player: Player)
+	local previous = plotOf[player]
+	release(player)
+	assign(player, previous)
+	NotifyService.send(player, "Danger", Texts.Studio.PlotReset)
+	task.spawn(PlotService.teleportHome, player)
+end
+
+local function onPlayerAdded(player: Player)
+	assign(player, nil)
+	player.CharacterAdded:Connect(function()
+		if StudioConfig.RespawnAtPlot then
+			-- Diferido: el personaje acaba de aparecer en el SpawnLocation de la calle.
+			task.defer(PlotService.teleportHome, player)
+		end
+	end)
+	if player.Character then
+		task.spawn(PlotService.teleportHome, player)
+	end
+end
+
+function PlotService.init()
+	local folder = plotsFolder()
+	if not folder then
+		error("[PlotService] no existe workspace.Map.Plots")
+	end
+	for index = 1, MapConfig.Contract.PlotCount do
+		local plot = folder:FindFirstChild(`Plot_{index}`)
+		if not plot or not plot:IsA("Model") then
+			error(`[PlotService] falta workspace.Map.Plots.Plot_{index}`)
+		end
+		plots[index] = plot
+		setSign(index, nil)
+	end
+end
+
+function PlotService.start()
+	Players.PlayerAdded:Connect(onPlayerAdded)
+	Players.PlayerRemoving:Connect(release)
+	for _, player in Players:GetPlayers() do
+		task.spawn(onPlayerAdded, player)
+	end
+end
+
+return PlotService

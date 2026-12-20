@@ -8,11 +8,15 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config.MapLayoutConfig)
+local RanksConfig = require(Shared.Config.Ranks)
 local Contract = require(script.Parent.Contract)
+local GpuModels = require(script.Parent.GpuModels)
 local LayoutMath = require(script.Parent.LayoutMath)
 local Lighting = require(script.Parent.Lighting)
 local Lots = require(script.Parent.Lots)
 local Parts = require(script.Parent.Parts)
+local PlotLayout = require(script.Parent.PlotLayout)
+local Plots = require(script.Parent.Plots)
 local Signage = require(script.Parent.Signage)
 local Streets = require(script.Parent.Streets)
 
@@ -27,6 +31,7 @@ type Builder = { build: (folders: { [string]: Instance }) -> () }
 local BUILDERS: { { name: string, builder: Builder } } = {
 	{ name = "Streets", builder = Streets },
 	{ name = "Lots", builder = Lots },
+	{ name = "Plots", builder = Plots },
 	{ name = "Lighting", builder = Lighting },
 	{ name = "Signage", builder = Signage },
 }
@@ -50,6 +55,10 @@ end
 function MapBuilder.build(): BuildReport
 	local startedAt = os.clock()
 	local layoutErrors = LayoutMath.validateLayout(Config)
+	local maxSlots = RanksConfig.List[#RanksConfig.List].gpuSlots
+	for _, message in PlotLayout.validate(Config, maxSlots) do
+		table.insert(layoutErrors, message)
+	end
 	if #layoutErrors > 0 then
 		fail("MapLayoutConfig no es válido", layoutErrors)
 	end
@@ -63,6 +72,7 @@ function MapBuilder.build(): BuildReport
 	for _, entry in BUILDERS do
 		entry.builder.build(folders)
 	end
+	GpuModels.build()
 
 	local partCount = countParts(root)
 	if partCount > Config.PartBudget then
@@ -107,6 +117,11 @@ function MapBuilder.clear()
 		if root:GetAttribute("MapContainer") == true and #root:GetChildren() == 0 then
 			root:Destroy()
 		end
+	end
+	local ServerStorage = game:GetService("ServerStorage")
+	local assets = ServerStorage:FindFirstChild(Config.GpuModel.assetsFolder)
+	if assets then
+		clearGenerated(assets)
 	end
 	Lighting.clear()
 	print("[MapBuilder] mapa generado borrado")

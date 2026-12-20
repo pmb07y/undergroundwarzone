@@ -199,6 +199,80 @@ Config.JobLots = {
 
 Config.ShopLot = { id = "Shop", center = v2(0, 36), size = v2(60, 24) }
 
+-- Estudio dentro de cada parcela. Coordenadas locales de la parcela: x = derecha, z = hacia el frente
+-- (el lado que mira a la calle, `facing` del solar); origen en el centro del solar.
+Config.PlotStudio = {
+	-- Volumen seguro: cubre todo el solar y esta altura por encima del suelo.
+	boundsHeight = 40,
+	-- Patio delantero sin muro (ahí está el cartel); el muro frontal queda a size/2 − frontYard.
+	frontYard = 8,
+	wallHeight = 12,
+	wallThickness = 1,
+	doorWidth = 8,
+	doorHeight = 9,
+	wallColor = rgb(32, 28, 40),
+	wallMaterial = "Brick",
+	trimColor = rgb(170, 60, 255),
+	trimMaterial = "Neon",
+	trimHeight = 0.4,
+	spawn = {
+		offset = v2(0, 10),
+		size = v3(6, 0.4, 6),
+		color = rgb(120, 60, 200),
+		material = "Neon",
+		transparency = 0.5,
+	},
+	mixingDesk = {
+		offset = v2(0, -10),
+		size = v3(10, 3.5, 4),
+		color = rgb(24, 22, 28),
+		material = "Metal",
+		screenSize = v3(8, 3, 0.4),
+		screenColor = rgb(80, 200, 255),
+		screenMaterial = "Neon",
+	},
+	gpuRack = {
+		-- Centro del rack y separación entre slots (a lo largo de x).
+		offset = v2(0, -20.5),
+		slots = 8,
+		spacing = 4,
+		slotSize = v3(3, 0.6, 3.4),
+		slotColor = rgb(40, 40, 48),
+		slotMaterial = "DiamondPlate",
+		baseHeight = 1.2,
+		baseColor = rgb(20, 20, 24),
+		baseMaterial = "Metal",
+	},
+	sofa = {
+		offset = v2(16, 2),
+		seats = 2,
+		seatSpacing = 4,
+		seatSize = v3(3, 1.2, 3),
+		backSize = v3(1, 2.5, 8),
+		color = rgb(90, 30, 120),
+		material = "Fabric",
+	},
+	leanStation = {
+		offset = v2(16, -7),
+		size = v3(3, 3.2, 3),
+		color = rgb(60, 20, 90),
+		material = "Glass",
+	},
+	doorFrameColor = rgb(255, 80, 200),
+}
+
+-- Modelos de GPU generados por código (ServerStorage.Assets.Gpus.<id>). Colores en Config/Gpus.
+Config.GpuModel = {
+	caseSize = v3(2.4, 1.6, 3),
+	stripSize = v3(2.5, 0.2, 0.2),
+	fanSize = v3(0.2, 1, 1),
+	fans = 2,
+	caseMaterial = "Metal",
+	glowMaterial = "Neon",
+	assetsFolder = "Assets",
+	gpusFolder = "Gpus",
+}
+
 Config.Contract = {
 	PlotCount = 16,
 	JobIds = { "FastFood", "Construction", "Gardening", "HouseCleaning" },
@@ -208,11 +282,15 @@ Config.Contract = {
 		StreetSpawn = 1,
 		ReservedLot = 21,
 		StreetLight = 1,
+		MixingDesk = 16,
+		LeanStation = 16,
 	} :: { [string]: number },
 	-- Hijos obligatorios de piezas concretas ("Carpeta/Pieza"), por si se sustituyen a mano.
 	PieceRequirements = {
 		["Streets/Plaza"] = { "Monument" },
 	} :: { [string]: { string } },
+	-- Hijos obligatorios de cada Plot_N (generado o hecho a mano).
+	PlotChildren = { "Bounds", "Spawn", "MixingDesk", "GpuSlots", "LeanStation", "Sofa", "Door" },
 }
 
 -- Lista plana de solares, derivada de forma determinista de la config anterior.
