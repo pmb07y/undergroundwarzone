@@ -3,6 +3,7 @@ local TestUtil = require("./TestUtil")
 local Ranks = require("../src/shared/Config/Ranks")
 local Gpus = require("../src/shared/Config/Gpus")
 local Data = require("../src/shared/Config/Data")
+local Economy = require("../src/shared/Config/Economy")
 local Jobs = require("../src/shared/Config/Jobs")
 local Minigames = require("../src/shared/Config/Minigames")
 local RankRules = require("../src/shared/Economy/RankRules")
@@ -89,7 +90,7 @@ end)
 
 TestUtil.describe("IncomeLedger", function()
 	test("concede hasta el tope y luego nada", function()
-		local ledger = IncomeLedger.new()
+		local ledger = IncomeLedger.new(3600, 60)
 		equal(IncomeLedger.grant(ledger, "Job", 60, 100, 0), 60)
 		equal(IncomeLedger.grant(ledger, "Job", 60, 100, 10), 40)
 		equal(IncomeLedger.grant(ledger, "Job", 60, 100, 20), 0)
@@ -97,14 +98,14 @@ TestUtil.describe("IncomeLedger", function()
 	end)
 
 	test("la ventana es deslizante de una hora", function()
-		local ledger = IncomeLedger.new()
+		local ledger = IncomeLedger.new(3600, 60)
 		IncomeLedger.grant(ledger, "Job", 100, 100, 0)
 		equal(IncomeLedger.grant(ledger, "Job", 10, 100, 3599), 0)
 		equal(IncomeLedger.grant(ledger, "Job", 10, 100, 3600), 10)
 	end)
 
 	test("cantidades no positivas no cuentan", function()
-		local ledger = IncomeLedger.new()
+		local ledger = IncomeLedger.new(3600, 60)
 		equal(IncomeLedger.grant(ledger, "Job", -5, 100, 0), 0)
 		equal(IncomeLedger.total(ledger, "Job", 0), 0)
 	end)
@@ -117,7 +118,8 @@ end)
 
 TestUtil.describe("Balance", function()
 	test("la simulación cumple todos los objetivos", function()
-		local configs = { data = Data, ranks = Ranks, gpus = Gpus, jobs = Jobs, minigames = Minigames }
+		local configs =
+			{ economy = Economy, data = Data, ranks = Ranks, gpus = Gpus, jobs = Jobs, minigames = Minigames }
 		local result = BalanceSim.run(configs, Targets.SimulatedMinutes)
 		for _, check in BalanceSim.checks(configs, result, Targets) do
 			truthy(check.ok, `{check.name}: {check.detail}`)

@@ -17,6 +17,14 @@ local Texts = {
 			HouseCleaning = "LIMPIEZA DE CASAS",
 		} :: { [string]: string },
 	},
+	Notifications = {
+		Titles = {
+			Info = "Aviso",
+			Success = "¡Bien!",
+			Warning = "Atención",
+			Danger = "Peligro",
+		} :: { [string]: string },
+	},
 	Ranks = {
 		RankUp = "¡Subes a rango %d: %s!",
 	},

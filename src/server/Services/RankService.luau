@@ -23,7 +23,8 @@ function RankService.getRank(player: Player): number
 	return if data then data.rank else 1
 end
 
--- Recalcula el rango. Llamar tras cambios de fama o de GPUs colocadas.
+-- Recalcula el rango. Se llama solo al cargar y al ganar fama; quien cambie las GPUs colocadas
+-- (StudioService, Fase 3/5) debe llamarlo también, porque los rangos 3–5 exigen GPUs.
 function RankService.refresh(player: Player)
 	local data = DataService.get(player)
 	if not data then
@@ -34,9 +35,11 @@ function RankService.refresh(player: Player)
 	if newRank == oldRank then
 		return
 	end
-	DataService.update(player, function(mutable)
+	if not DataService.update(player, function(mutable)
 		mutable.rank = newRank
-	end)
+	end) then
+		return
+	end
 	NotifyService.send(
 		player,
 		"Success",

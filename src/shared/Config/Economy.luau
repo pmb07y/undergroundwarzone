@@ -27,6 +27,11 @@ local Economy = {
 	LogAnalytics = true,
 	-- Movimientos de dinero por encima de esto se avisan en Output del servidor.
 	LargeTransactionWarning = 20000,
+	-- Ganancias de fama por encima de esto se avisan en Output del servidor.
+	LargeFameWarning = 500,
+	-- Ventana deslizante de los topes por hora y su resolución (s).
+	CapWindowSeconds = 3600,
+	CapBucketSeconds = 60,
 }
 
 return Economy

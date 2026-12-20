@@ -6,6 +6,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterGui = game:GetService("StarterGui")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Texts = require(Shared.Config.Texts)
+local UiConfig = require(Shared.Config.Ui)
 local Notifications = require(Shared.Net.Notifications)
 local Signal = require(Shared.Util.Signal)
 
@@ -14,13 +16,6 @@ local NotificationController = {}
 NotificationController.received = Signal.new() :: Signal.Signal<Notifications.Payload>
 -- Si la UI propia está activa, no se usa la notificación nativa.
 NotificationController.useNative = true
-
-local TITLES: { [string]: string } = {
-	Info = "Aviso",
-	Success = "¡Bien!",
-	Warning = "Atención",
-	Danger = "Peligro",
-}
 
 function NotificationController.init() end
 
@@ -34,9 +29,9 @@ function NotificationController.start()
 		if NotificationController.useNative then
 			pcall(function()
 				StarterGui:SetCore("SendNotification", {
-					Title = TITLES[notification.kind] or "Aviso",
+					Title = Texts.Notifications.Titles[notification.kind] or Texts.Notifications.Titles.Info,
 					Text = notification.text,
-					Duration = 5,
+					Duration = UiConfig.NotificationSeconds,
 				})
 			end)
 		end

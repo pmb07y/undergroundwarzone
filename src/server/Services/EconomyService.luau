@@ -4,13 +4,13 @@
 -- la fuente y para el log de economía. Todo se aplica en servidor a través de DataService.update.
 
 local AnalyticsService = game:GetService("AnalyticsService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local EconomyConfig = require(Shared.Config.Economy)
 local IncomeLedger = require(Shared.Economy.IncomeLedger)
 local Signal = require(Shared.Util.Signal)
+local IncomeCaps = require(script.Parent.Parent.Data.IncomeCaps)
 local DataService = require(script.Parent.DataService)
 
 local EconomyService = {}
@@ -18,26 +18,25 @@ local EconomyService = {}
 -- (player, newBalance, delta, reason) tras cada cambio de saldo.
 EconomyService.moneyChanged = Signal.new() :: Signal.Signal<Player, number, number, string>
 
-local ledgers: { [Player]: IncomeLedger.Ledger } = {}
+local caps = IncomeCaps.new()
 
 local function validAmount(amount: number): boolean
 	return amount == amount and amount > 0 and amount < math.huge
 end
 
-local function ledgerFor(player: Player): IncomeLedger.Ledger
-	local ledger = ledgers[player]
-	if not ledger then
-		ledger = IncomeLedger.new()
-		ledgers[player] = ledger
-	end
-	return ledger
-end
-
-local function logEvent(player: Player, isSource: boolean, amount: number, balance: number, reason: string)
+-- `analytics = false` para los reembolsos: el par cobro + reembolso no debe inflar ingresos ni gastos.
+local function logEvent(
+	player: Player,
+	isSource: boolean,
+	amount: number,
+	balance: number,
+	reason: string,
+	analytics: boolean?
+)
 	if amount >= EconomyConfig.LargeTransactionWarning then
 		warn(`[Economy] movimiento grande: {player.UserId} {if isSource then "+" else "-"}{amount} ({reason})`)
 	end
-	if not EconomyConfig.LogAnalytics then
+	if not EconomyConfig.LogAnalytics or analytics == false then
 		return
 	end
 	-- Analytics puede fallar (Studio, cuotas): nunca debe romper una transacción.
@@ -56,17 +55,21 @@ local function logEvent(player: Player, isSource: boolean, amount: number, balan
 	end)
 end
 
-local function applyDelta(player: Player, delta: number, reason: string): boolean
+-- Aplica un cambio de saldo y devuelve el cambio real (el saldo se limita a [0, MaxMoney]).
+local function applyDelta(player: Player, delta: number, reason: string, analytics: boolean?): number
 	local balance = 0
+	local applied = 0
 	local ok = DataService.update(player, function(data)
+		local before = data.money
 		data.money = math.clamp(data.money + delta, 0, EconomyConfig.MaxMoney)
 		balance = data.money
+		applied = data.money - before
 	end)
-	if ok then
-		logEvent(player, delta > 0, math.abs(delta), balance, reason)
-		EconomyService.moneyChanged.fire(player, balance, delta, reason)
+	if ok and applied ~= 0 then
+		logEvent(player, applied > 0, math.abs(applied), balance, reason, analytics)
+		EconomyService.moneyChanged.fire(player, balance, applied, reason)
 	end
-	return ok
+	return if ok then applied else 0
 end
 
 function EconomyService.getMoney(player: Player): number
@@ -82,11 +85,15 @@ function EconomyService.addMoney(player: Player, amount: number, reason: string)
 	end
 	local source = IncomeLedger.sourceOf(reason)
 	local cap = EconomyConfig.HourlyCaps[source] or EconomyConfig.DefaultHourlyCap
-	local granted = IncomeLedger.grant(ledgerFor(player), source, whole, cap, os.clock())
-	if granted <= 0 then
+	local ledger = caps.ledgerFor(player.UserId)
+	local room = IncomeLedger.room(ledger, source, whole, cap, IncomeCaps.now())
+	if room <= 0 then
 		return 0
 	end
-	return if applyDelta(player, granted, reason) then granted else 0
+	-- Solo cuenta para el tope lo que de verdad se abonó.
+	local applied = applyDelta(player, room, reason)
+	IncomeLedger.record(ledger, source, applied, IncomeCaps.now())
+	return applied
 end
 
 -- Cobra si hay saldo, en una sola operación (comprobar y cobrar sin yield entre medias).
@@ -117,11 +124,12 @@ function EconomyService.refund(player: Player, amount: number, reason: string): 
 	if not validAmount(whole) then
 		return false
 	end
-	return applyDelta(player, whole, `Refund:{reason}`)
+	return applyDelta(player, whole, `Refund:{reason}`, false) > 0
 end
 
 -- Compra transaccional: cobra, entrega y, si la entrega falla o lanza error, devuelve el dinero.
--- `deliver` no debe hacer yield (así nadie ve el estado a medias).
+-- `deliver` no debe hacer yield y debe validar todo antes de cambiar nada, con un único
+-- DataService.update al final: así, si falla, no deja cambios a medias que el reembolso no deshace.
 function EconomyService.purchase(player: Player, price: number, reason: string, deliver: () -> boolean): boolean
 	if not EconomyService.trySpend(player, price, reason) then
 		return false
@@ -155,11 +163,7 @@ function EconomyService.takeUpTo(player: Player, amount: number, reason: string)
 	return if ok then taken else 0
 end
 
-function EconomyService.init()
-	Players.PlayerRemoving:Connect(function(player: Player)
-		ledgers[player] = nil
-	end)
-end
+function EconomyService.init() end
 
 function EconomyService.start() end
 

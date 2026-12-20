@@ -18,7 +18,7 @@ Nombre visible provisional del Double Cup: **«Bebida Morada»** (D-016).
 |---|---|---|---|
 | 0 | Base del proyecto y ciudad base | `feat/fase-0-base` | Fusionada (#1) |
 | 1 | Datos del jugador | `feat/fase-1-datos` | Fusionada (#3) |
-| 2 | Economía, fama y rangos | `feat/fase-2-economia` | En curso |
+| 2 | Economía, fama y rangos | `feat/fase-2-economia` | Fusionada |
 | 3 | Parcelas y estudio | `feat/fase-3-parcelas` | Pendiente |
 | 4 | Trabajos | `feat/fase-4-trabajos` | Pendiente |
 | 5 | Tienda, ropa, Double Cup, GPUs e ingresos pasivos | `feat/fase-5-tienda` | Pendiente |

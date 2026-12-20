@@ -3,10 +3,12 @@
 -- Jugador modelo: trabaja en los trabajos y hace una mezcla cada vez que el cooldown lo permite;
 -- compra GPUs con una política sencilla (llenar slots, luego sustituir la peor por la mejor).
 
+local IncomeLedger = require("../src/shared/Economy/IncomeLedger")
 local RankRules = require("../src/shared/Economy/RankRules")
 local PassiveMath = require("../src/shared/Economy/PassiveMath")
 
 export type Configs = {
+	economy: any,
 	data: any,
 	ranks: any,
 	gpus: any,
@@ -130,12 +132,21 @@ local function buyPolicy(state: any, configs: Configs)
 	return false
 end
 
-function BalanceSim.run(configs: Configs, maxMinutes: number): Result
+-- `mixShare`: fracción de las mezclas posibles que hace el jugador (1 = todas, 0 = ninguna).
+function BalanceSim.run(configs: Configs, maxMinutes: number, mixShare: number?): Result
+	local share = mixShare or 1
 	local jobMoney, jobFame = BalanceSim.jobRates(configs.jobs)
 	local mixing = configs.minigames.Mixing
 	local mixFame = mixing.BaseFame * mixing.EstimatedQuality / 100
 	local mixMinutes = math.max(1, math.ceil(mixing.EstimatedDurationSeconds / 60))
-	local cooldownMinutes = math.ceil(mixing.Cooldown / 60)
+	-- Mezclar menos equivale a un cooldown más largo.
+	local cooldownMinutes = if share > 0 then math.ceil(mixing.Cooldown / 60 / share) else math.huge
+	local economy = configs.economy
+	local moneyLedger = IncomeLedger.new(economy.CapWindowSeconds, economy.CapBucketSeconds)
+	local fameLedger = IncomeLedger.new(economy.CapWindowSeconds, economy.CapBucketSeconds)
+	local function capped(ledger: any, caps: any, default: number, source: string, amount: number, now: number): number
+		return IncomeLedger.grant(ledger, source, amount, caps[source] or default, now)
+	end
 
 	local state = {
 		money = configs.data.Defaults.money,
@@ -158,16 +169,20 @@ function BalanceSim.run(configs: Configs, maxMinutes: number): Result
 	local mixBusy, mixCooldown, mixFameTotal = 0, 0, 0
 
 	for minute = 1, maxMinutes do
+		-- Los topes por hora de Config/Economy se aplican igual que en el juego.
+		local now = minute * 60
 		if mixBusy > 0 then
 			mixBusy -= 1
 		elseif mixCooldown <= 0 then
-			state.fame += mixFame
-			mixFameTotal += mixFame
+			local granted =
+				capped(fameLedger, economy.FameHourlyCaps, economy.DefaultFameHourlyCap, "Minigame", mixFame, now)
+			state.fame += granted
+			mixFameTotal += granted
 			mixBusy = mixMinutes - 1
 			mixCooldown = cooldownMinutes + mixMinutes
 		else
-			state.money += jobMoney
-			state.fame += jobFame
+			state.money += capped(moneyLedger, economy.HourlyCaps, economy.DefaultHourlyCap, "Job", jobMoney, now)
+			state.fame += capped(fameLedger, economy.FameHourlyCaps, economy.DefaultFameHourlyCap, "Job", jobFame, now)
 		end
 		mixCooldown -= 1
 
@@ -260,23 +275,47 @@ function BalanceSim.checks(configs: Configs, result: Result, targets: any): { Ch
 			endgame.maintenance * targets.EndgameMargin
 		)
 	)
+	-- Con la bonificación de ingresos máxima (mezcla buena), los rangos 1–3 siguen sin cubrir.
+	local maxBonus = configs.minigames.Mixing.PassiveBonus
 	for rank = 1, 3 do
 		local best = PassiveMath.perMinute(
 			PassiveMath.bestSetForRank(rank, configs.ranks, configs.gpus),
 			rank,
 			configs.ranks,
-			configs.gpus
+			configs.gpus,
+			maxBonus
 		)
 		add(
 			`Rango {rank}: los pasivos no cubren el mantenimiento`,
 			best.income < best.maintenance,
 			string.format(
-				"mejor set: %.1f/min de ingreso frente a %.1f/min de mantenimiento",
+				"mejor set con +%d %%: %.1f/min de ingreso frente a %.1f/min de mantenimiento",
+				maxBonus * 100,
 				best.income,
 				best.maintenance
 			)
 		)
 	end
+	-- El rango 4 no debe vivir de rentas: el neto pasivo queda por debajo de una fracción del trabajo.
+	local rank4 = PassiveMath.perMinute(
+		PassiveMath.bestSetForRank(4, configs.ranks, configs.gpus),
+		4,
+		configs.ranks,
+		configs.gpus,
+		maxBonus
+	)
+	local jobMoney = BalanceSim.jobRates(configs.jobs)
+	add(
+		"Rango 4: el neto pasivo es menor que una parte del trabajo",
+		rank4.net < jobMoney * targets.Rank4PassiveShare,
+		string.format(
+			"neto %.1f/min frente a %.0f %% de %.1f/min de trabajo = %.1f/min",
+			rank4.net,
+			targets.Rank4PassiveShare * 100,
+			jobMoney,
+			jobMoney * targets.Rank4PassiveShare
+		)
+	)
 	return checks
 end
 

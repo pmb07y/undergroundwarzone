@@ -9,6 +9,7 @@ local BalanceSim = require("./BalanceSim")
 local Targets = require("./BalanceTargets")
 
 local configs: BalanceSim.Configs = {
+	economy = require("../src/shared/Config/Economy"),
 	data = require("../src/shared/Config/Data"),
 	ranks = require("../src/shared/Config/Ranks"),
 	gpus = require("../src/shared/Config/Gpus"),
@@ -80,6 +81,21 @@ for rank, info in configs.ranks.List do
 			breakdown.maintenance,
 			breakdown.net
 		)
+	)
+end
+table.insert(lines, "")
+table.insert(lines, "## Escenarios con menos mezcla (informativo)")
+table.insert(lines, "")
+table.insert(lines, "La mezcla (Fase 7) es la fuente principal de fama. Si el jugador mezcla menos, tarda más:")
+table.insert(lines, "")
+table.insert(lines, "| Mezclas hechas | Rango 3 | Rango 4 | Rango 5 |")
+table.insert(lines, "|---|---|---|---|")
+table.insert(lines, `| 100 % | {hours(result.rankAt[3])} | {hours(result.rankAt[4])} | {hours(result.rankAt[5])} |`)
+for _, share in Targets.MixShares do
+	local scenario = BalanceSim.run(configs, Targets.SimulatedMinutes, share)
+	table.insert(
+		lines,
+		`| {share * 100} % | {hours(scenario.rankAt[3])} | {hours(scenario.rankAt[4])} | {hours(scenario.rankAt[5])} |`
 	)
 end
 table.insert(lines, "")

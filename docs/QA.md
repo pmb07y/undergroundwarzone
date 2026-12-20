@@ -1,7 +1,17 @@
-# QA — Fase actual: 1 (Datos del jugador)
+# QA — Fase actual: 2 (Economía, fama y rangos)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 2 — Economía, fama y rangos
+Comandos en la barra de comandos del **servidor** durante el Play (`S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`):
+- [ ] `require(S.EconomyService).addMoney(P, 500, "Admin:Test")` → el atributo `Money` del jugador sube 500.
+- [ ] `require(S.EconomyService).trySpend(P, 200, "Admin:Test")` → devuelve `true` y `Money` baja 200; con más de lo que tiene devuelve `false` y no cambia nada.
+- [ ] `require(S.EconomyService).addMoney(P, 5000, "Prueba:X")` → solo concede 2000 (tope por defecto de una fuente desconocida); repetirlo da 0.
+- [ ] `require(S.FameService).addFame(P, 300, "Admin:Test")` → `Fame = 300`, `Rank = 2` y aparece la notificación «¡Subes a rango 2: Promesa del barrio!».
+- [ ] `require(S.FameService).addFame(P, 5000, "Admin:Test")` → el rango se queda en 2 (el 3 exige una GPU colocada), sin errores.
+- [ ] Parar el Play: sin errores rojos en Output.
+- [ ] Revisar `docs/BALANCE.md`: tabla de tiempo por rango y comprobaciones en «OK». Si algún ritmo no os convence, pedidlo en la sección 2 con la etiqueta `Balance`.
+
 ### Fase 1 — Datos del jugador (PR de la Fase 1)
 - [ ] Play con `build.rbxlx` sin publicar → en Output sale `[DataStore] sin acceso a DataStore en Studio (...)` y `[DataService] store: Memory`, sin errores rojos.
 - [ ] Durante el Play, Explorer → `Players.<tu jugador>` → Atributos: `Money = 0`, `Fame = 0`, `Rank = 1`, `DataLoaded = true`.

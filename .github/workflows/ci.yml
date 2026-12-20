@@ -33,7 +33,9 @@ jobs:
         run: lune run tests/run
 
       - name: Balance (lune)
-        run: lune run tools/balance -- --check
+        run: |
+          lune run tools/balance
+          git diff --exit-code docs/BALANCE.md || (echo "docs/BALANCE.md desactualizado: ejecuta lune run tools/balance" && exit 1)
 
       - name: Build (rojo)
         run: rojo build default.project.json --output build.rbxlx

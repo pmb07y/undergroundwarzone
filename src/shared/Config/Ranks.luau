@@ -55,8 +55,8 @@ local Ranks = {
 			gpusRequired = 3,
 			royaltiesPerMinute = 8,
 			gpuSlots = 6,
-			gpuOutputMultiplier = 0.85,
-			studioMaintenancePerMinute = 32,
+			gpuOutputMultiplier = 0.6,
+			studioMaintenancePerMinute = 36,
 		},
 		{
 			name = "Cantante Consolidado",
