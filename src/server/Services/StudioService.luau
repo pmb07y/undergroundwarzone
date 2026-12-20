@@ -93,15 +93,18 @@ function StudioService.placeGpu(player: Player, gpuType: string): number?
 	if not placed then
 		return nil
 	end
-	StudioService.render(player)
-	-- Los rangos 3–5 exigen GPUs colocadas.
-	RankService.refresh(player)
-	local info = GpusConfig.get(gpuType)
-	NotifyService.send(
-		player,
-		"Success",
-		string.format(Texts.Studio.GpuPlaced, info and info.displayName or gpuType, slot)
-	)
+	-- Los efectos van aparte: un error en ellos no puede deshacer una compra ya entregada.
+	task.defer(function()
+		StudioService.render(player)
+		-- Los rangos 3–5 exigen GPUs colocadas.
+		RankService.refresh(player)
+		local info = GpusConfig.get(gpuType)
+		NotifyService.send(
+			player,
+			"Success",
+			string.format(Texts.Studio.GpuPlaced, info and info.displayName or gpuType, slot)
+		)
+	end)
 	return slot
 end
 

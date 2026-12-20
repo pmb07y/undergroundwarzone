@@ -94,7 +94,7 @@ local function buildWalls(model: Model, lot: Config.Lot, floor: number)
 		lot,
 		"Door",
 		{ x = 0, z = frontZ - t / 2 },
-		Vector3.new(Studio.doorWidth, Studio.trimHeight, t + 0.2),
+		Vector3.new(Studio.doorWidth, Studio.trimHeight, t + Studio.doorFrameOverhang),
 		floor + Studio.doorHeight - Studio.trimHeight,
 		Studio.doorFrameColor,
 		Studio.trimMaterial,
@@ -110,7 +110,7 @@ local function buildRack(model: Model, lot: Config.Lot, floor: number)
 		lot,
 		"Rack",
 		rack.offset,
-		Vector3.new(width, rack.baseHeight, rack.slotSize.z + 0.6),
+		Vector3.new(width, rack.baseHeight, rack.slotSize.z + rack.baseDepthMargin),
 		floor,
 		rack.baseColor,
 		rack.baseMaterial
@@ -183,7 +183,7 @@ local function buildPlot(folder: Instance, lot: Config.Lot)
 		Vector3.new(lot.size.x, Studio.boundsHeight, lot.size.z),
 		floor,
 		Config.LotStyle.Plot.color,
-		"SmoothPlastic",
+		Studio.boundsMaterial,
 		{ canCollide = false, transparency = 1 }
 	)
 	bounds.CanTouch = false

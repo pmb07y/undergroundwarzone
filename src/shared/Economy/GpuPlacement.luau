@@ -36,6 +36,7 @@ function GpuPlacement.check(
 	for _, candidate in gpus.Types do
 		if candidate.id == gpuType then
 			info = candidate
+			break
 		end
 	end
 	if not info then

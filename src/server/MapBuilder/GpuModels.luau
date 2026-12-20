@@ -40,7 +40,7 @@ local function buildModel(parent: Instance, gpuType: GpusConfig.GpuType)
 	local glow = Parts.part(model, {
 		name = "Glow",
 		size = Parts.vec3(Style.stripSize),
-		cframe = CFrame.new(0, caseSize.Y * 0.8, -caseSize.Z / 2),
+		cframe = CFrame.new(0, caseSize.Y * Style.stripHeightRatio, -caseSize.Z / 2),
 		color = Parts.color(gpuType.glowColor),
 		material = Parts.material(Style.glowMaterial),
 		canCollide = false,
@@ -73,8 +73,9 @@ end
 
 -- Modelo de un tipo, o nil si no existe.
 function GpuModels.get(gpuType: string): Model?
-	local folder = GpuModels.folder()
-	local model = folder:FindFirstChild(gpuType)
+	local assets = ServerStorage:FindFirstChild(Style.assetsFolder)
+	local folder = assets and assets:FindFirstChild(Style.gpusFolder)
+	local model = folder and folder:FindFirstChild(gpuType)
 	return if model and model:IsA("Model") then model else nil
 end
 

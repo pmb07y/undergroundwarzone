@@ -78,9 +78,33 @@ local function checkPlots(root: Instance, kept: { Parts.KeptPiece }, errors: { s
 				end
 			end
 		end
+		local problems: { string } = {}
 		local slots = plot:FindFirstChild("GpuSlots")
-		if slots and #slots:GetChildren() < Config.PlotStudio.gpuRack.slots then
-			table.insert(errors, `{plot:GetFullName()}.GpuSlots tiene menos de {Config.PlotStudio.gpuRack.slots} slots`)
+		if slots then
+			for slotIndex = 1, Config.PlotStudio.gpuRack.slots do
+				if not slots:FindFirstChild(`Slot_{slotIndex}`) then
+					table.insert(problems, `{plot:GetFullName()}.GpuSlots no tiene Slot_{slotIndex}`)
+				end
+			end
+		end
+		local bounds = plot:FindFirstChild("Bounds")
+		local spawnPart = plot:FindFirstChild("Spawn")
+		if bounds and bounds:IsA("BasePart") and spawnPart and spawnPart:IsA("BasePart") then
+			local localPos = bounds.CFrame:PointToObjectSpace(spawnPart.Position)
+			local half = bounds.Size / 2
+			if math.abs(localPos.X) > half.X or math.abs(localPos.Y) > half.Y or math.abs(localPos.Z) > half.Z then
+				table.insert(problems, `{plot:GetFullName()}.Spawn está fuera de Bounds`)
+			end
+		end
+		if plots and not plots:FindFirstChild(`Sign_Plot_{index}`) then
+			table.insert(problems, `falta Map.Plots.Sign_Plot_{index}`)
+		end
+		for _, message in problems do
+			if manual[plot] then
+				warn(`[MapBuilder] modelo manual: {message}`)
+			else
+				table.insert(errors, message)
+			end
 		end
 	end
 	for _, gpuType in GpusConfig.Types do

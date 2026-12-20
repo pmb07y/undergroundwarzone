@@ -12,6 +12,10 @@ local Studio = {
 	RespawnAtPlot = true,
 	-- Sin ganancias offline: los pasivos solo cuentan con el jugador conectado (D-041).
 	OfflineEarnings = false,
+	-- Un tick nunca cobra más de este número de intervalos (p. ej. tras un parón del servidor).
+	MaxTickIntervals = 2,
+	-- Decimales con los que se muestra el neto por minuto en el atributo PassiveNetPerMinute.
+	NetDisplayDecimals = 1,
 }
 
 return Studio

@@ -65,9 +65,20 @@ function PlotLayout.interiorPieces(input: LayoutInput): { LocalPiece }
 			size = { x = studio.leanStation.size.x, z = studio.leanStation.size.z },
 		},
 		{
+			-- Asientos (centrados en offset) más el respaldo detrás: la huella va de
+			-- offset.x − seat/2 a offset.x + seat/2 + respaldo.
 			name = "Sofa",
-			offset = studio.sofa.offset,
+			offset = { x = studio.sofa.offset.x + studio.sofa.backSize.x / 2, z = studio.sofa.offset.z },
 			size = { x = studio.sofa.seatSize.x + studio.sofa.backSize.x, z = studio.sofa.backSize.z },
+		},
+		{
+			-- Base del rack: abarca todos los slots (sus slots no se comparan con ella).
+			name = "Rack",
+			offset = studio.gpuRack.offset,
+			size = {
+				x = studio.gpuRack.slots * studio.gpuRack.spacing,
+				z = studio.gpuRack.slotSize.z + studio.gpuRack.baseDepthMargin,
+			},
 		},
 	}
 	for index, offset in PlotLayout.slotOffsets(input) do
@@ -89,7 +100,7 @@ function PlotLayout.validate(input: LayoutInput, maxGpuSlots: number): { string 
 		minX = -half.x + studio.wallThickness,
 		maxX = half.x - studio.wallThickness,
 		minZ = -half.z + studio.wallThickness,
-		maxZ = PlotLayout.frontWallZ(input) - studio.wallThickness / 2,
+		maxZ = PlotLayout.frontWallZ(input) - studio.wallThickness,
 	}
 	local pieces = PlotLayout.interiorPieces(input)
 	for index, piece in pieces do
@@ -102,7 +113,9 @@ function PlotLayout.validate(input: LayoutInput, maxGpuSlots: number): { string 
 			local other = pieces[otherIndex]
 			local overlapX = math.abs(piece.offset.x - other.offset.x) < (piece.size.x + other.size.x) / 2
 			local overlapZ = math.abs(piece.offset.z - other.offset.z) < (piece.size.z + other.size.z) / 2
-			if overlapX and overlapZ then
+			local rackAndSlot = (piece.name == "Rack" and string.sub(other.name, 1, 5) == "Slot_")
+				or (other.name == "Rack" and string.sub(piece.name, 1, 5) == "Slot_")
+			if overlapX and overlapZ and not rackAndSlot then
 				table.insert(errors, `las piezas {piece.name} y {other.name} del estudio se solapan`)
 			end
 		end
@@ -122,9 +135,9 @@ end
 -- Parts que genera cada parcela (para el presupuesto).
 function PlotLayout.partsPerPlot(input: LayoutInput): number
 	local studio = input.PlotStudio
-	-- Bounds, Spawn, 3 muros + 2 frontales + dintel, 4 franjas, mesa + pantalla, base del rack,
+	-- Bounds, Spawn, 5 muros + dintel, 5 franjas (una por muro), mesa + pantalla, base del rack,
 	-- slots, asientos + respaldo, LeanStation y marco de puerta.
-	return 1 + 1 + 6 + 4 + 2 + 1 + studio.gpuRack.slots + studio.sofa.seats + 1 + 1 + 1
+	return 1 + 1 + 6 + 5 + 2 + 1 + studio.gpuRack.slots + studio.sofa.seats + 1 + 1 + 1
 end
 
 return PlotLayout

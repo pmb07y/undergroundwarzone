@@ -26,7 +26,8 @@ cumplir cualquier modelo hecho a mano que sustituya a una pieza generada.
 | Solares reservados | 0 | `Map.<Carpeta>.Lot_<id>` (Model, tag `ReservedLot`) con `Slab` y `Border_N/S/E/W`. Atributos: `LotType` (`Plot`/`Job`/`Shop`), `LotId`, `PlotIndex` (parcelas) o `JobId` (trabajos). 16 `Plot` en `Map.Plots`, 4 `Job` en `Map.JobSites` (uno por `JobId`) y 1 `Shop` en `Map.Shops` (dentro de la plaza). |
 | Carteles de solar | 0 | `Map.<Carpeta>.Sign_<id>` (Model, tag `Sign`, atributo `LotId`) con `Board.Display.Title` y `Board.Display.Subtitle` (TextLabel). |
 | Iluminación | 0 | Propiedades de `Lighting` y `Lighting.Atmosphere`, `Lighting.Bloom`, `Lighting.ColorCorrection` (con `Generated = true`). |
-| Parcelas (zona segura) | 3 | `workspace.Map.Plots.Plot_1..16` (Model) con `Bounds`, `Spawn`, `MixingDesk`, `GpuSlots/Slot_N`, `LeanStation`, puerta y cartel. *Pendiente.* |
+| Parcelas (zona segura) | 3 | `Map.Plots.Plot_1..16` (Model, tag `Plot`, atributos `PlotIndex`, `LotId` y, con dueño, `OwnerUserId`). Hijos: `Bounds` (Part invisible, CanCollide false, CanQuery true, tag `PlotBounds`, cubre todo el solar × `PlotStudio.boundsHeight`), `Spawn` (Part), `MixingDesk` (Part, tag `MixingDesk`, atributo `PlotIndex`) con `Screen`, `Rack` + `GpuSlots` (Folder con `Slot_1..8`, atributo `SlotIndex`), `Sofa` (Model con `Seat_N` y `Back`), `LeanStation` (Part, tag `LeanStation`, atributo `PlotIndex` = privada), muros `Wall_*` con `Trim_*` y `Door`. El cartel es `Map.Plots.Sign_Plot_N` (subtítulo = dueño). En runtime `StudioService` añade `GpuVisuals` (Folder con `Gpu_<slot>`). |
+| Modelos de GPU | 3 | `ServerStorage.Assets.Gpus.<id>` (Model por tipo de `Config/Gpus`, origen en la base) con `Case`, `Glow` y `Fan_N` (atributo `Glow = true` en las piezas que se apagan en pausa). |
 | Zonas seguras extra | 6 | Parts con tag `SafeZone` (invisibles, CanCollide false). *Pendiente.* |
 | Zonas de trabajo | 4 | Parts con tag `JobZone` y atributo `JobId`; `JobClockIn` dentro. *Pendiente.* |
 | FastFood / Construction / Gardening / HouseCleaning | 4 | `FriesStation`, `MaterialPickup`/`MaterialDropoff` (≥ 40 studs, mín. 2+2), ≥ 8 `GrassPatch`, `workspace.Map.Houses.House_1..3` con `DirtSpots/Spot_N` (≥ 6). *Pendiente.* |
@@ -41,6 +42,11 @@ Definidos en `MapLayoutConfig.Contract.RequiredTags`:
 | `StreetSpawn` | 1 (y debe ser `SpawnLocation`) |
 | `ReservedLot` | 21 |
 | `StreetLight` | 1 |
+| `MixingDesk` | 16 |
+| `LeanStation` | 16 (las de las parcelas; la pública de la plaza llega en la Fase 5) |
+
+Además, cada `Plot_N` debe tener los hijos de `MapLayoutConfig.Contract.PlotChildren` y al menos
+`PlotStudio.gpuRack.slots` slots; si es un modelo hecho a mano y falta algo, solo se avisa con `warn`.
 
 ## Sustituir una pieza por un modelo hecho a mano
 

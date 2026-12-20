@@ -25,6 +25,8 @@ local ATTRIBUTE = "AssignedPlot"
 local plots: { [number]: Model } = {}
 local owners: { [number]: Player } = {}
 local plotOf: { [Player]: number } = {}
+-- Jugadores sin parcela (servidor lleno), por orden de llegada: reciben la primera que se libere.
+local waiting: { Player } = {}
 
 local function plotsFolder(): Instance?
 	local root = workspace:FindFirstChild(MapConfig.RootName)
@@ -63,13 +65,22 @@ function PlotService.getSpawnCFrame(player: Player): CFrame?
 end
 
 function PlotService.teleportHome(player: Player)
-	local target = PlotService.getSpawnCFrame(player)
 	local character = player.Character
-	if not target or not character then
+	if not character then
 		return
 	end
 	local root = character:WaitForChild("HumanoidRootPart", StudioConfig.CharacterWaitSeconds)
-	if root and character.Parent ~= nil then
+	if not root then
+		return
+	end
+	if character.Parent == nil then
+		character.AncestryChanged:Wait()
+	end
+	-- Un frame más: el motor coloca primero al personaje en el SpawnLocation y lo pisaría.
+	task.wait()
+	-- El destino se calcula tras las esperas (un resetPlot puede haber cambiado la parcela).
+	local target = PlotService.getSpawnCFrame(player)
+	if target and player.Character == character and character.Parent ~= nil then
 		character:PivotTo(target)
 	end
 end
@@ -88,6 +99,9 @@ local function assign(player: Player, avoid: number?): number?
 	end
 	if not chosen then
 		player:SetAttribute(ATTRIBUTE, 0)
+		if not table.find(waiting, player) then
+			table.insert(waiting, player)
+		end
 		NotifyService.send(player, "Warning", Texts.Studio.NoPlot)
 		return nil
 	end
@@ -113,8 +127,35 @@ local function release(player: Player)
 	PlotService.plotReleased.fire(player, plot)
 end
 
+-- Da la parcela libre al primero de la cola (si sigue en el servidor) y lo lleva a ella.
+local function serveQueue()
+	while #waiting > 0 do
+		local candidate = table.remove(waiting, 1) :: Player
+		if candidate.Parent ~= nil and not plotOf[candidate] then
+			if assign(candidate, nil) then
+				NotifyService.send(candidate, "Success", Texts.Studio.PlotFreed)
+				task.spawn(PlotService.teleportHome, candidate)
+			end
+			return
+		end
+	end
+end
+
+local function onPlayerRemoving(player: Player)
+	local position = table.find(waiting, player)
+	if position then
+		table.remove(waiting, position)
+	end
+	local hadPlot = plotOf[player] ~= nil
+	release(player)
+	if hadPlot then
+		serveQueue()
+	end
+end
+
 -- Vacía la parcela del jugador y le reasigna una limpia (otra si hay libre). Lo usa el reseteo total.
--- Los datos (GPUs, mejoras) los borra quien llama; aquí solo se mueve la parcela y sus visuales.
+-- IMPORTANTE: quien llama debe borrar ANTES los datos (GPUs, mejoras): al asignar la parcela nueva se
+-- dibuja lo que haya en los datos. Los visuales de la vieja se borran al liberarla.
 function PlotService.resetPlot(player: Player)
 	local previous = plotOf[player]
 	release(player)
@@ -124,6 +165,10 @@ function PlotService.resetPlot(player: Player)
 end
 
 local function onPlayerAdded(player: Player)
+	-- En el bucle inicial de start() un jugador puede haberse ido ya: no se le asigna nada.
+	if player.Parent == nil then
+		return
+	end
 	assign(player, nil)
 	player.CharacterAdded:Connect(function()
 		if StudioConfig.RespawnAtPlot then
@@ -153,7 +198,7 @@ end
 
 function PlotService.start()
 	Players.PlayerAdded:Connect(onPlayerAdded)
-	Players.PlayerRemoving:Connect(release)
+	Players.PlayerRemoving:Connect(onPlayerRemoving)
 	for _, player in Players:GetPlayers() do
 		task.spawn(onPlayerAdded, player)
 	end

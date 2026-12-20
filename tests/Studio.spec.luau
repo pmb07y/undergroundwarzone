@@ -15,6 +15,14 @@ local function near(a: number, b: number): boolean
 end
 
 TestUtil.describe("PlotLayout", function()
+	test("detecta el respaldo del sofá dentro del muro", function()
+		local copy = table.clone(MapConfig) :: any
+		copy.PlotStudio = table.clone(MapConfig.PlotStudio)
+		copy.PlotStudio.sofa = table.clone(MapConfig.PlotStudio.sofa)
+		copy.PlotStudio.sofa.offset = { x = 21, z = 2 }
+		truthy(#PlotLayout.validate(copy, 8) > 0)
+	end)
+
 	test("el estudio de la config es válido", function()
 		local errors = PlotLayout.validate(MapConfig, Ranks.List[#Ranks.List].gpuSlots)
 		equal(#errors, 0, table.concat(errors, "; "))
@@ -79,21 +87,28 @@ end)
 
 TestUtil.describe("UpkeepTick", function()
 	test("neto positivo: se cobra el ingreso", function()
-		local mode, amount = UpkeepTick.decide(0, { net = 5 }, { net = -2 }, 1)
-		equal(mode, "Active")
-		equal(amount, 5)
+		local decision = UpkeepTick.decide(0, { net = 5 }, { net = -2 }, 1, 0)
+		equal(decision.mode, "Active")
+		equal(decision.whole, 5)
 	end)
 
 	test("neto negativo con saldo: se paga del saldo", function()
-		local mode, amount = UpkeepTick.decide(100, { net = -10 }, { net = -4 }, 1)
-		equal(mode, "Active")
-		equal(amount, -10)
+		local decision = UpkeepTick.decide(100, { net = -10 }, { net = -4 }, 1, 0)
+		equal(decision.mode, "Active")
+		equal(decision.whole, -10)
 	end)
 
 	test("sin saldo: GPUs en pausa y solo lo fijo", function()
-		local mode, amount = UpkeepTick.decide(3, { net = -10 }, { net = -4 }, 1)
-		equal(mode, "Paused")
-		equal(amount, -4)
+		local decision = UpkeepTick.decide(3, { net = -10 }, { net = -4 }, 1, 0)
+		equal(decision.mode, "Paused")
+		equal(decision.whole, -4)
+	end)
+
+	test("decide con la cantidad redondeada (el resto no pausa de más)", function()
+		-- −9,6 con −0,3 acumulado = −9,9 → se cobra −9 y el saldo 9 lo cubre.
+		local decision = UpkeepTick.decide(9, { net = -9.6 }, { net = -4 }, 1, -0.3)
+		equal(decision.mode, "Active")
+		equal(decision.whole, -9)
 	end)
 
 	test("los decimales se acumulan entre ticks", function()

@@ -26,6 +26,8 @@ type Bonus = { fraction: number, expiresAt: number }
 
 local carries: { [Player]: number } = {}
 local bonuses: { [Player]: Bonus } = {}
+-- os.clock() del último tick cobrado por jugador: el primero se prorratea desde que cargó.
+local lastTick: { [Player]: number } = {}
 
 local ATTRIBUTES = {
 	Paused = "GpusPaused",
@@ -98,10 +100,14 @@ local function tickPlayer(player: Player)
 	local bonus = PassiveIncomeService.getBonus(player)
 	local full = PassiveMath.perMinute(data.gpus, data.rank, RanksConfig, GpusConfig, bonus)
 	local pausedBreakdown = PassiveMath.perMinute(data.gpus, data.rank, RanksConfig, GpusConfig, bonus, true)
-	local scale = StudioConfig.TickSeconds / 60
-	local mode, amount = UpkeepTick.decide(data.money, full, pausedBreakdown, scale)
-	local whole, carry = UpkeepTick.whole(amount, carries[player] or 0)
-	carries[player] = carry
+	local now = os.clock()
+	local since = lastTick[player] or now
+	lastTick[player] = now
+	-- Minutos transcurridos desde el último cobro, con tope (no se cobra un parón entero de golpe).
+	local scale = math.min(now - since, StudioConfig.TickSeconds * StudioConfig.MaxTickIntervals) / 60
+	local decision = UpkeepTick.decide(data.money, full, pausedBreakdown, scale, carries[player] or 0)
+	local mode, whole = decision.mode, decision.whole
+	carries[player] = decision.carry
 
 	if whole > 0 then
 		EconomyService.addMoney(player, whole, "Passive:Studio")
@@ -118,15 +124,28 @@ local function tickPlayer(player: Player)
 	end
 	setPaused(player, mode == "Paused")
 	local shown = if mode == "Paused" then pausedBreakdown.net else full.net
-	player:SetAttribute(ATTRIBUTES.Net, math.round(shown * 10) / 10)
+	local factor = 10 ^ StudioConfig.NetDisplayDecimals
+	player:SetAttribute(ATTRIBUTES.Net, math.round(shown * factor) / factor)
 end
 
 function PassiveIncomeService.init() end
 
 function PassiveIncomeService.start()
+	DataService.loaded.connect(function(player: Player)
+		lastTick[player] = os.clock()
+	end)
+	-- Al soltar la parcela (salir o reseteo) el estado del tick empieza de cero.
+	PlotService.plotReleased.connect(function(player: Player)
+		carries[player] = nil
+		if player.Parent ~= nil then
+			player:SetAttribute(ATTRIBUTES.Paused, nil)
+			player:SetAttribute(ATTRIBUTES.Net, nil)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		carries[player] = nil
 		bonuses[player] = nil
+		lastTick[player] = nil
 	end)
 	task.spawn(function()
 		while true do

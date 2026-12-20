@@ -33,6 +33,7 @@ local Texts = {
 		GpusPaused = "No llegas al mantenimiento del estudio: tus GPUs están en pausa (no se pierden).",
 		GpusResumed = "Mantenimiento pagado: tus GPUs vuelven a producir.",
 		PlotReset = "Tu estudio se ha vaciado. Tienes una parcela nueva.",
+		PlotFreed = "¡Se ha liberado una parcela! Ya tienes estudio.",
 	},
 	Ranks = {
 		RankUp = "¡Subes a rango %d: %s!",

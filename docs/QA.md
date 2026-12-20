@@ -1,7 +1,18 @@
-# QA — Fase actual: 2 (Economía, fama y rangos)
+# QA — Fase actual: 3 (Parcelas y estudio)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 3 — Parcelas y estudio
+- [ ] Vista previa (`MapBuilder.preview()`) o Play: en los 16 solares morados hay un estudio con muros, puerta hacia la calle, franja de neón, mesa de mezclas con pantalla, rack de 8 slots al fondo, sofá de 2 asientos y una mesita de cristal (LeanStation).
+- [ ] Ningún mueble atraviesa un muro; se puede entrar y salir por la puerta sin atascarse. Los carteles `PARCELA N` se leen desde la calle (no los tapa el muro).
+- [ ] Al dar Play el personaje aparece dentro de su estudio; Explorer → `Players.<jugador>` tiene `AssignedPlot = 1` y el cartel de esa parcela dice «Estudio de <nombre>». El resto dicen «Libre».
+- [ ] Morir (Humanoid.Health = 0 en el servidor) → reaparece en su estudio.
+- [ ] Barra de comandos del servidor: `require(S.EconomyService).addMoney(P, 2000, "Admin:Test")` y luego `require(S.StudioService).placeGpu(P, "Basic")` → aparece una GPU con luces en el slot 1 y una notificación. Repetirlo → devuelve `nil` (rango 1: 1 slot).
+- [ ] Esperar ~1 minuto: `Money` baja por el mantenimiento (rango 1: ~10/min con una GPU) y el atributo `PassiveNetPerMinute` es negativo.
+- [ ] Gastar todo el dinero (`trySpend` por el saldo exacto) y esperar 1 minuto → aviso «tus GPUs están en pausa», las luces de la GPU se apagan y `GpusPaused = true`. Volver a dar dinero → al siguiente minuto vuelven a encenderse.
+- [ ] Test → Clients and Servers con 2 jugadores: cada uno en una parcela distinta y con su nombre en el cartel; al salir uno, su cartel vuelve a «Libre».
+- [ ] `require(S.PlotService).resetPlot(P)` → el jugador pasa a otra parcela, la anterior queda «Libre» y sale el aviso de reseteo.
+
 ### Fase 2 — Economía, fama y rangos
 Comandos en la barra de comandos del **servidor** durante el Play (`S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`):
 - [ ] `require(S.EconomyService).addMoney(P, 500, "Admin:Test")` → el atributo `Money` del jugador sube 500.

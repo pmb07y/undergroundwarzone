@@ -240,6 +240,8 @@ Config.PlotStudio = {
 		slotColor = rgb(40, 40, 48),
 		slotMaterial = "DiamondPlate",
 		baseHeight = 1.2,
+		-- Fondo extra de la base respecto a los slots.
+		baseDepthMargin = 0.6,
 		baseColor = rgb(20, 20, 24),
 		baseMaterial = "Metal",
 	},
@@ -259,6 +261,9 @@ Config.PlotStudio = {
 		material = "Glass",
 	},
 	doorFrameColor = rgb(255, 80, 200),
+	-- El marco de la puerta sobresale un poco del muro para que se vea por los dos lados.
+	doorFrameOverhang = 0.2,
+	boundsMaterial = "SmoothPlastic",
 }
 
 -- Modelos de GPU generados por código (ServerStorage.Assets.Gpus.<id>). Colores en Config/Gpus.
@@ -267,6 +272,8 @@ Config.GpuModel = {
 	stripSize = v3(2.5, 0.2, 0.2),
 	fanSize = v3(0.2, 1, 1),
 	fans = 2,
+	-- Altura de la franja de neón respecto a la carcasa (0–1).
+	stripHeightRatio = 0.8,
 	caseMaterial = "Metal",
 	glowMaterial = "Neon",
 	assetsFolder = "Assets",
