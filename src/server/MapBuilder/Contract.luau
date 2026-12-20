@@ -202,6 +202,29 @@ local function checkJobs(root: Instance, kept: { Parts.KeptPiece }, errors: { st
 	end
 end
 
+-- Tienda: un ShopCounter por ShopId y una LeanStation pública (Public = true).
+local function checkShops(root: Instance, errors: { string })
+	local found: { [string]: boolean } = {}
+	for _, counter in taggedUnder(root, "ShopCounter") do
+		local shopId = counter:GetAttribute("ShopId")
+		if counter:IsA("BasePart") and type(shopId) == "string" then
+			found[shopId] = true
+		end
+	end
+	for _, shopId in Config.Contract.ShopIds do
+		if not found[shopId] then
+			table.insert(errors, `falta el ShopCounter {shopId}`)
+		end
+	end
+	local public = false
+	for _, station in taggedUnder(root, "LeanStation") do
+		public = public or station:GetAttribute("Public") == true
+	end
+	if not public then
+		table.insert(errors, "falta la LeanStation pública (atributo Public = true)")
+	end
+end
+
 function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string }
 	local errors: { string } = {}
 	for _, folderName in Config.Folders do
@@ -223,6 +246,7 @@ function Contract.validate(root: Instance, kept: { Parts.KeptPiece }): { string 
 	checkLots(root, errors)
 	checkPlots(root, kept, errors)
 	checkJobs(root, kept, errors)
+	checkShops(root, errors)
 	for _, piece in kept do
 		local required = Config.Contract.PieceRequirements[piece.path]
 		if required then

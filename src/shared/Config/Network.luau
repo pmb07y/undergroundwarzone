@@ -14,6 +14,8 @@ local Network = {
 	RateLimits = {
 		Default = { capacity = 10, refillPerSecond = 5 },
 		Minigame = { capacity = 12, refillPerSecond = 6 },
+		-- Tienda: compras y cambios de ropa (pocos por segundo).
+		Shop = { capacity = 6, refillPerSecond = 2 },
 	} :: { [string]: BucketConfig },
 }
 

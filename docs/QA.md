@@ -1,7 +1,20 @@
-# QA — Fase actual: 4 (Trabajos)
+# QA — Fase actual: 5 (Tienda, ropa, bebida y GPUs)
 
 ## 1. Checklist de pruebas de la fase actual
 <!-- Claude Code escribe las pruebas; el Tester las marca. -->
+### Fase 5 — Tienda, ropa, bebida y GPUs
+Barra de comandos del **servidor**: `S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`. Para tener dinero: `require(S.EconomyService).addMoney(P, 50000, "Admin:Test")`.
+- [ ] En la plaza, en el solar naranja de la tienda, hay 3 mostradores con franja de neón y cartel (ROPA, TECNOLOGÍA y BEBIDAS) y una mesita de cristal morada (la barra pública). El cartel del solar dice «Ropa · Tecnología · Bebidas».
+- [ ] Acercarse a un mostrador → «Comprar» → se abre el catálogo de ese mostrador con precio y rango. «Cerrar» o alejarse lo cierra.
+- [ ] **Ropa**: comprar «Auriculares de estudio» → baja el dinero, aparece «Has comprado…» y el personaje lleva los auriculares. Con 2 jugadores (Test → Clients and Servers), el otro también los ve. El botón pasa a «Quitar»; quitar y volver a poner funciona. Reaparecer (morir) → se siguen viendo.
+- [ ] Ropa con rango insuficiente (p. ej. «Fedora brillante» con rango 1) → el botón está desactivado; si se fuerza, el servidor responde «Necesitas rango 2…».
+- [ ] Si alguna prenda no se ve, anotar su nombre en la sección 2: sus IDs de catálogo son de ejemplo (D-056).
+- [ ] **GPUs**: en TECNOLOGÍA, comprar «GPU Básica» → aparece en el rack del estudio. Comprar otra con rango 1 → «El rack de tu estudio está lleno…» y no se cobra.
+- [ ] **Bebida**: en BEBIDAS, comprar «Bebida Morada ×3» → «Tienes 3». Ir a la barra pública de la plaza o a la mesita del propio estudio → «Servir» → se abre el vaso con una zona verde. Mantener pulsado (espacio, clic o el botón) y soltar dentro de la zona verde → «¡Perfecto! Fama de mezcla ×1.50 durante 10 min»; atributos `Buff_StudioFame = 1.5` y `Buff_StudioFame_EndsAt` en el jugador. La carga baja a 2.
+- [ ] Bebida: mantener pulsado sin soltar → «¡Se ha rebosado!» y se pierde la carga. Usar la mesita del estudio de otro jugador → «Esta barra es de otro estudio». Sin cargas → «No tienes cargas…». Abrir el vaso y no hacer nada 15 s → se cierra sin gastar carga.
+- [ ] Comprar más de 5 cargas → «No puedes llevar más de esto».
+- [ ] Parar el Play: sin errores rojos en Output.
+
 ### Fase 4 — Trabajos
 Barra de comandos del **servidor** durante el Play: `S` = `game.ServerScriptService.Server.Services`, `P` = `game.Players:GetPlayers()[1]`.
 - [ ] Al sur de la avenida hay 4 locales sobre los solares verdes: un restaurante rojo con frente de cristal (COMIDA RÁPIDA), una obra vallada en naranja con pilas de tablones y un andamio (OBRA), un parque con 12 parches de césped, árboles y bancos (JARDINERÍA) y 3 casas blancas sin techo (LIMPIEZA DE CASAS). Cada local tiene un bloque verde de neón para fichar y nada tapa las puertas.

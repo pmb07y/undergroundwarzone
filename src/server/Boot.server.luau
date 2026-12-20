@@ -4,6 +4,8 @@
 
 local Server = script.Parent
 local MapBuilder = require(Server.MapBuilder.MapBuilder)
+local AvatarService = require(Server.Services.AvatarService)
+local BuffService = require(Server.Services.BuffService)
 local DataService = require(Server.Services.DataService)
 local EconomyService = require(Server.Services.EconomyService)
 local FameService = require(Server.Services.FameService)
@@ -12,9 +14,11 @@ local NotifyService = require(Server.Services.NotifyService)
 local PassiveIncomeService = require(Server.Services.PassiveIncomeService)
 local PlotService = require(Server.Services.PlotService)
 local RankService = require(Server.Services.RankService)
+local ShopService = require(Server.Services.ShopService)
 local StudioService = require(Server.Services.StudioService)
 local ZoneService = require(Server.Services.ZoneService)
 local SessionManager = require(Server.Minigames.SessionManager)
+local DoubleCupMinigame = require(Server.Minigames.DoubleCupMinigame)
 
 -- Trabajos: se registran en JobService antes de init() (JobService no los requiere: sin ciclos).
 JobService.register("FastFood", require(Server.Jobs.FastFoodJob))
@@ -38,7 +42,11 @@ local SERVICES: { { name: string, service: Service } } = {
 	{ name = "StudioService", service = StudioService },
 	{ name = "PassiveIncomeService", service = PassiveIncomeService },
 	{ name = "ZoneService", service = ZoneService },
+	{ name = "BuffService", service = BuffService },
+	{ name = "AvatarService", service = AvatarService },
+	{ name = "ShopService", service = ShopService },
 	{ name = "JobService", service = JobService },
+	{ name = "DoubleCupMinigame", service = DoubleCupMinigame },
 	{ name = "SessionManager", service = SessionManager },
 }
 
