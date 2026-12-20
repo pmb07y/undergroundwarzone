@@ -17,6 +17,14 @@ local Texts = {
 			HouseCleaning = "LIMPIEZA DE CASAS",
 		} :: { [string]: string },
 	},
+	-- Mensajes de expulsión del sistema de datos: explican qué pasa y qué hacer.
+	Data = {
+		Locked = "Tus datos siguen abiertos en otro servidor. Espera un momento y vuelve a entrar.",
+		LoadFailed = "No se pudieron cargar tus datos. Vuelve a entrar en unos minutos; tu progreso está a salvo.",
+		FutureVersion = "Este servidor está desactualizado. Vuelve a entrar para unirte a uno nuevo.",
+		LockLost = "Tu partida se ha abierto en otro servidor. Vuelve a entrar.",
+		ShuttingDown = "El servidor se está cerrando. Vuelve a entrar.",
+	},
 }
 
 return Texts
