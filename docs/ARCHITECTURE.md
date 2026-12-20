@@ -32,6 +32,35 @@ Servicios y controladores son ModuleScripts con `init()` y `start()`. Sin framew
 | `Minigames/MinigameRemotes.luau` | Par de remotes compartido por todos los minijuegos (`Request` cliente→servidor, `Update` servidor→cliente). |
 | `Types/` | Tipos compartidos. |
 
+## Datos del jugador (`src/server/Data` + `Services/DataService`)
+
+DataStoreService con **session locking propio** (sin dependencias externas). Un registro por jugador
+(`Player_<UserId>` en el store `PlayerData`): `{ data = <PlayerData>, lock = { jobId, sessionId, time } }`.
+
+| Módulo | Qué hace |
+|---|---|
+| `shared/Data/PlayerDataSchema.luau` | Tipos (`PlayerData`), `CURRENT_VERSION`, valores por defecto y `sanitize` (puro). |
+| `shared/Config/Data.luau` | Store, autosave, timeout del lock, reintentos, valores iniciales. |
+| `server/Data/Migrations.luau` | `LIST[n]` migra de la versión n a la n+1; `migrate` rechaza versiones futuras (puro). |
+| `server/Data/SessionLock.luau` | Transformaciones de `UpdateAsync`: `acquire` y `commit` (puro). |
+| `server/Data/DataStoreAdapter.luau` | `UpdateAsync` con reintentos y presupuesto; store en memoria en Studio sin API. |
+| `server/Data/PlayerStore.luau` | Une adaptador + lock: `acquire` (reintenta si otro servidor tiene el lock) y `commit`. |
+| `server/Data/DataReplicator.luau` | Atributos `Money`/`Fame`/`Rank`/`DataLoaded` y snapshot por remote (solo lectura). |
+| `server/Services/DataService.luau` | Ciclo de vida: carga, autosave, guardado al salir, `BindToClose`. API para el resto. |
+| `client/Controllers/DataController.luau` | Último snapshot congelado + señal `changed`. |
+
+Flujo de carga: esperar guardados pendientes del mismo jugador en este servidor → `acquire` (si está
+bloqueado, reintenta `LockRetries` veces y luego expulsa) → `migrate` → `sanitize` → `DataService.loaded`.
+Cada guardado renueva el lock; un lock sin renovar durante `LockTimeout` es de un servidor caído y se puede
+tomar. Un servidor que pierde el lock deja de escribir y expulsa al jugador.
+
+API para otros servicios: `DataService.get(player)` (solo lectura), `DataService.update(player, fn)` (único
+camino para cambiar datos; replica al cliente), `DataService.waitFor`, `DataService.saveNow`, y las señales
+`loaded` y `releasing` (último momento antes del guardado final).
+
+Remotes: `Remotes.Data.Snapshot` (servidor → cliente) y `Remotes.Data.RequestSnapshot` (cliente → servidor,
+sin argumentos, bucket `Default`).
+
 ## Framework de minijuegos
 
 ```

@@ -33,6 +33,14 @@ rojo build default.project.json --output build.rbxlx
 
 Después sigue la checklist de `docs/QA.md` (sección 1).
 
+### Datos guardados en Studio
+
+- Un `build.rbxlx` abierto como archivo (sin publicar) **no tiene acceso a DataStore**: el juego usa un store
+  en memoria y avisa en Output (`[DataStore] sin acceso a DataStore en Studio…`). Los datos duran mientras
+  dure el Play, pero no se guardan entre sesiones.
+- Para probar el guardado real: publica el place en una experiencia de pruebas, activa
+  *Game Settings → Security → Enable Studio Access to API Services* y pulsa Play dos veces seguidas.
+
 ## Cómo usar `docs/QA.md`
 
 `docs/QA.md` es el canal entre el Tester y Claude Code:
